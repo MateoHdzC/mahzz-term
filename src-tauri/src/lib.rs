@@ -5,6 +5,7 @@ mod control;
 mod datos;
 mod entorno;
 mod explorador;
+mod ganchos;
 mod google;
 mod integracion;
 mod logo;
@@ -29,6 +30,10 @@ use ventanas::Traspasos;
 
 pub fn correr_mcp() {
     mcp::correr();
+}
+
+pub fn correr_gancho(agente: &str) {
+    ganchos::correr(agente);
 }
 
 pub fn quitar_integracion() {
@@ -148,6 +153,9 @@ pub fn iniciar() {
             tareas::listar_tareas,
             tareas::unir_tarea,
             logo::aplicar_logo,
+            ganchos::estado_ganchos,
+            ganchos::conectar_ganchos,
+            ganchos::consumo_claude,
             logo::reiniciar_explorador,
             ventanas::abrir_ventana,
             ventanas::definir_memoria_baja,

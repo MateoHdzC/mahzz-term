@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { ajustes } from "./ajustes";
 import { t } from "./i18n";
 import type { Panel } from "./panel";
@@ -26,6 +27,7 @@ const AGENTES: Record<string, InfoAgente> = {
 };
 
 const QUIETO = 3000;
+const SIN_SENALES = 15_000;
 const TRABAJO_PARA_AVISAR = 10_000;
 
 export function infoAgente(programa: string | null | undefined): InfoAgente | null {
@@ -39,6 +41,41 @@ interface Seguimiento {
   estado: Estado;
   trabajandoDesde: number;
   pendiente: boolean;
+}
+
+interface EventoAgente {
+  sesion: number;
+  agente: string;
+  evento: string;
+  herramienta?: string;
+  detalle?: string;
+  mensaje?: string | null;
+  permiso?: boolean;
+  transcripcion?: string | null;
+}
+
+interface Gancho {
+  agente: string;
+  estado: Estado;
+  texto: string;
+  permiso: boolean;
+  herramienta: string;
+  momento: number;
+  transcripcion: string | null;
+}
+
+interface Consumo {
+  total: number;
+  costo: number | null;
+  modelo: string;
+}
+
+const REFRESCO_CONSUMO = 10_000;
+
+function tokensLegibles(cantidad: number): string {
+  if (cantidad >= 1_000_000) return `${(cantidad / 1_000_000).toFixed(1)}M`;
+  if (cantidad >= 1_000) return `${Math.round(cantidad / 1_000)}k`;
+  return String(cantidad);
 }
 
 interface FilaAgente {
@@ -85,6 +122,8 @@ export class PanelAgentes {
   private readonly desplegable = document.createElement("div");
   private readonly insignia = document.createElement("span");
   private readonly seguimientos = new WeakMap<Panel, Seguimiento>();
+  private readonly ganchos = new Map<number, Gancho>();
+  private readonly consumos = new Map<string, { datos: Consumo | null; momento: number; pidiendo: boolean }>();
   private filas: FilaAgente[] = [];
   private tareas: ListaTareas = { repo: null, tareas: [] };
   private ultimaRevisionTareas = 0;
@@ -105,6 +144,7 @@ export class PanelAgentes {
     this.boton.append(this.insignia);
 
     this.boton.addEventListener("click", () => this.alternar());
+    void listen<EventoAgente>("mahzz:agente", ({ payload }) => this.recibir(payload));
     document.addEventListener(
       "pointerdown",
       (evento) => {
@@ -120,6 +160,100 @@ export class PanelAgentes {
         this.cerrar();
       }
     });
+  }
+
+  private recibir(evento: EventoAgente): void {
+    if (evento.evento === "SessionEnd") {
+      this.ganchos.delete(evento.sesion);
+      this.actualizar();
+      return;
+    }
+    const gancho: Gancho = this.ganchos.get(evento.sesion) ?? {
+      agente: evento.agente,
+      estado: "esperando",
+      texto: "",
+      permiso: false,
+      herramienta: "",
+      momento: 0,
+      transcripcion: null,
+    };
+    gancho.agente = evento.agente;
+    gancho.momento = Date.now();
+    gancho.permiso = false;
+    if (evento.transcripcion) gancho.transcripcion = evento.transcripcion;
+    switch (evento.evento) {
+      case "SessionStart":
+        gancho.estado = "esperando";
+        gancho.texto = "";
+        break;
+      case "UserPromptSubmit":
+        gancho.estado = "trabajando";
+        gancho.texto = t("Pensando…");
+        break;
+      case "PreToolUse":
+        gancho.estado = "trabajando";
+        gancho.herramienta = evento.detalle ? `${evento.herramienta ?? ""}: ${evento.detalle}` : (evento.herramienta ?? "");
+        gancho.texto = gancho.herramienta;
+        break;
+      case "PostToolUse":
+        if (gancho.texto !== t("Rechazado")) gancho.estado = "trabajando";
+        break;
+      case "Notification":
+        if (evento.permiso) {
+          gancho.estado = "atencion";
+          gancho.permiso = true;
+          gancho.texto = gancho.herramienta ? t("Pide permiso · {0}", gancho.herramienta) : (evento.mensaje ?? t("Pide permiso"));
+        } else {
+          gancho.estado = "esperando";
+          gancho.texto = evento.mensaje ?? gancho.texto;
+        }
+        break;
+      case "Stop":
+        gancho.estado = "esperando";
+        gancho.texto = evento.mensaje ? t("Terminó · {0}", evento.mensaje) : t("Terminó");
+        break;
+    }
+    this.ganchos.set(evento.sesion, gancho);
+    this.actualizar();
+  }
+
+  private ganchoDe(panel: Panel): Gancho | undefined {
+    if (panel.sesion === null) return undefined;
+    const gancho = this.ganchos.get(panel.sesion);
+    if (!gancho || gancho.momento < panel.programaDesde) return undefined;
+    return gancho.agente === panel.programa?.toLowerCase() ? gancho : undefined;
+  }
+
+  private consumoDe(transcripcion: string | null): Consumo | null {
+    if (!transcripcion) return null;
+    const guardado = this.consumos.get(transcripcion) ?? { datos: null, momento: 0, pidiendo: false };
+    this.consumos.set(transcripcion, guardado);
+    if (!guardado.pidiendo && Date.now() - guardado.momento > REFRESCO_CONSUMO) {
+      guardado.pidiendo = true;
+      void invoke<Consumo>("consumo_claude", { transcripcion })
+        .then((datos) => {
+          const cambio = datos.total !== guardado.datos?.total;
+          guardado.datos = datos;
+          if (cambio && this.abierto) this.dibujar();
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          guardado.momento = Date.now();
+          guardado.pidiendo = false;
+        });
+    }
+    return guardado.datos;
+  }
+
+  responder(panel: Panel, aprobar: boolean): void {
+    const gancho = this.ganchoDe(panel);
+    if (!gancho?.permiso) return;
+    if (!panel.escribirCrudo(aprobar ? "\r" : "\x1b")) return;
+    gancho.permiso = false;
+    gancho.estado = aprobar ? "trabajando" : "esperando";
+    gancho.texto = aprobar ? gancho.herramienta : t("Rechazado");
+    gancho.momento = Date.now();
+    this.actualizar();
   }
 
   private get abierto(): boolean {
@@ -169,6 +303,8 @@ export class PanelAgentes {
       panel: fila.panel.id,
       agente: fila.info.nombre,
       estado: fila.seguimiento.estado,
+      detalle: this.ganchoDe(fila.panel)?.texto ?? null,
+      consumo: this.consumoDe(this.ganchoDe(fila.panel)?.transcripcion ?? null),
       sin_ver: fila.seguimiento.pendiente,
       pestana: fila.pestana.titulo,
       carpeta: fila.panel.carpeta,
@@ -188,6 +324,7 @@ export class PanelAgentes {
         const info = infoAgente(panel.programa);
         if (!info) {
           this.seguimientos.delete(panel);
+          if (panel.sesion !== null) this.ganchos.delete(panel.sesion);
           continue;
         }
         const seguimiento = this.seguir(panel, ahora, pestana, activa);
@@ -214,8 +351,15 @@ export class PanelAgentes {
 
   private seguir(panel: Panel, ahora: number, pestana: Pestana, activa: Pestana | null): Seguimiento {
     const anterior = this.seguimientos.get(panel);
+    const gancho = this.ganchoDe(panel);
     const trabajando = ahora - panel.ultimaSalida < QUIETO;
-    const estado: Estado = trabajando ? "trabajando" : panel.pideAtencion ? "atencion" : "esperando";
+    const adivinado: Estado = trabajando ? "trabajando" : panel.pideAtencion ? "atencion" : "esperando";
+    const exacto = gancho && (gancho.agente === "claude" || panel.ultimaSalida <= gancho.momento + QUIETO);
+    if (exacto && gancho.estado === "trabajando" && ahora - Math.max(gancho.momento, panel.ultimaSalida) > SIN_SENALES) {
+      gancho.estado = "esperando";
+      gancho.texto = t("Interrumpido");
+    }
+    const estado: Estado = exacto ? gancho.estado : adivinado;
     const seguimiento: Seguimiento = anterior ?? { estado, trabajandoDesde: ahora, pendiente: false };
 
     const mirando = document.hasFocus() && pestana === activa;
@@ -238,9 +382,10 @@ export class PanelAgentes {
   private avisar(panel: Panel, pestana: Pestana): void {
     if (!ajustes().avisarComandos) return;
     const info = infoAgente(panel.programa);
+    const texto = this.ganchoDe(panel)?.texto;
     void invoke("avisar_comando", {
       titulo: t("{0} te está esperando", info?.nombre ?? panel.programa ?? ""),
-      cuerpo: `${pestana.titulo} · ${nombreCarpeta(panel.carpeta)}`,
+      cuerpo: texto ? `${texto}\n${pestana.titulo}` : `${pestana.titulo} · ${nombreCarpeta(panel.carpeta)}`,
     }).catch(() => undefined);
   }
 
@@ -344,6 +489,8 @@ export class PanelAgentes {
   }
 
   private crearFila({ pestana, panel, info, seguimiento }: FilaAgente): HTMLElement {
+    const contenedor = document.createElement("div");
+    contenedor.className = "agentes__item";
     const fila = document.createElement("button");
     fila.type = "button";
     fila.className = `agentes__fila agentes__fila--${seguimiento.estado}`;
@@ -364,6 +511,25 @@ export class PanelAgentes {
     const carpeta = nombreCarpeta(panel.carpeta);
     detalle.textContent = carpeta && carpeta !== pestana.titulo ? `${pestana.titulo} · ${carpeta}` : pestana.titulo;
     textos.append(nombre, detalle);
+    const gancho = this.ganchoDe(panel);
+    if (gancho?.texto) {
+      const actividad = document.createElement("span");
+      actividad.className = "agentes__actividad";
+      actividad.textContent = gancho.texto;
+      actividad.title = gancho.texto;
+      textos.append(actividad);
+    }
+    const consumo = this.consumoDe(gancho?.transcripcion ?? null);
+    if (consumo && consumo.total > 0) {
+      const gasto = document.createElement("span");
+      gasto.className = "agentes__consumo";
+      gasto.textContent =
+        consumo.costo === null
+          ? t("{0} tokens", tokensLegibles(consumo.total))
+          : t("{0} tokens · ~US$ {1} en API", tokensLegibles(consumo.total), consumo.costo.toFixed(2));
+      gasto.title = t("Tokens de esta sesión de Claude Code ({0}). Con una suscripción no pagás por token: es lo que costaría por API.", consumo.modelo);
+      textos.append(gasto);
+    }
 
     const estado = document.createElement("span");
     estado.className = "agentes__estado";
@@ -380,6 +546,25 @@ export class PanelAgentes {
       this.boton.setAttribute("aria-pressed", "false");
       this.api.irA(pestana, panel);
     });
-    return fila;
+    contenedor.append(fila);
+    if (gancho?.permiso && seguimiento.estado === "atencion") {
+      const acciones = document.createElement("div");
+      acciones.className = "agentes__permiso";
+      const accion = (texto: string, clase: string, aprobar: boolean) => {
+        const boton = document.createElement("button");
+        boton.type = "button";
+        boton.className = `agentes__accion ${clase}`;
+        boton.dataset.clave = `${fila.dataset.clave ?? ""}:${aprobar ? "si" : "no"}`;
+        boton.textContent = texto;
+        boton.addEventListener("click", () => this.responder(panel, aprobar));
+        return boton;
+      };
+      acciones.append(
+        accion(t("Aprobar"), "agentes__accion--unir", true),
+        accion(t("Rechazar"), "agentes__accion--descartar", false),
+      );
+      contenedor.append(acciones);
+    }
+    return contenedor;
   }
 }

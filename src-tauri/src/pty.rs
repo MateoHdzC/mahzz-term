@@ -94,7 +94,7 @@ fn integracion_codificada() -> String {
     STANDARD.encode(bytes)
 }
 
-fn comando_shell(carpeta: Option<&str>) -> CommandBuilder {
+fn comando_shell(carpeta: Option<&str>, sesion: u32) -> CommandBuilder {
     let mut comando = CommandBuilder::new(ruta_shell());
     comando.args(["-NoLogo", "-NoExit", "-EncodedCommand"]);
     comando.arg(integracion_codificada());
@@ -102,6 +102,7 @@ fn comando_shell(carpeta: Option<&str>) -> CommandBuilder {
     comando.env("COLORTERM", "truecolor");
     comando.env("TERM_PROGRAM", "MahzzTerm");
     comando.env("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
+    comando.env("MAHZZTERM_SESION", sesion.to_string());
 
     let carpeta_valida = carpeta
         .filter(|ruta| Path::new(ruta).is_dir())
@@ -144,9 +145,10 @@ pub fn crear_sesion(
         .openpty(tamano(filas, columnas))
         .map_err(|error| error.to_string())?;
 
+    let id = sesiones.ultimo_id.fetch_add(1, Ordering::Relaxed) + 1;
     let mut proceso = par
         .slave
-        .spawn_command(comando_shell(carpeta.as_deref()))
+        .spawn_command(comando_shell(carpeta.as_deref(), id))
         .map_err(|error| error.to_string())?;
     drop(par.slave);
 
@@ -166,7 +168,6 @@ pub fn crear_sesion(
         pendiente: Vec::new(),
     }));
 
-    let id = sesiones.ultimo_id.fetch_add(1, Ordering::Relaxed) + 1;
     sesiones
         .mapa
         .lock()

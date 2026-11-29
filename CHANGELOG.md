@@ -4,6 +4,11 @@ Todas las versiones de MahzzTerm. Las fechas usan el formato año-mes-día.
 
 ## [Sin publicar]
 
+### Agregado
+- **Estado exacto de Claude Code y Codex.** Con un clic en Ajustes → General, MahzzTerm se conecta a los hooks de Claude Code y al aviso de Codex. El panel de agentes deja de adivinar mirando la pantalla: muestra qué herramienta está usando el agente (por ejemplo `Bash: npm install`), cuándo pide permiso y con qué mensaje terminó. Si el agente se interrumpe, a los 15 segundos vuelve solo a «esperando».
+- **Aprobar o rechazar desde el panel de agentes.** Cuando Claude Code pide permiso, aparecen los botones Aprobar y Rechazar, sin tener que ir a su pestaña.
+- **Consumo por sesión de Claude Code:** tokens usados y cuánto costaría por API, según el modelo.
+
 ### Seguridad
 - **Ctrl+clic en una ruta ya no ejecuta programas.** MahzzTerm se niega a abrir .exe, .bat, .ps1, .lnk y otros ejecutables, y solo abre direcciones web http o https.
 - **La vista previa ya no sirve archivos ocultos** como `.env` o `.git/`, ni sigue accesos directos que salen del proyecto.

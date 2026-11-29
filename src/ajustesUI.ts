@@ -155,6 +155,37 @@ async function copiarComandoMcp(): Promise<void> {
   avisar(t("Copiado: {0}", comando));
 }
 
+interface EstadoGanchos {
+  claude: boolean;
+  codex: "conectado" | "ocupado" | "no";
+}
+
+function filaGancho(agente: "claude" | "codex", titulo: string, descripcion: string): HTMLElement {
+  const control = boton(t("Revisando…"), () => undefined);
+  control.disabled = true;
+  let conectado = false;
+  const mostrar = (estado: EstadoGanchos) => {
+    const valor = estado[agente];
+    conectado = valor === true || valor === "conectado";
+    control.disabled = valor === "ocupado";
+    control.textContent = valor === "ocupado" ? t("Codex ya usa otro aviso") : conectado ? t("Desconectar") : t("Conectar");
+    control.className = conectado ? "boton" : "boton boton--principal";
+  };
+  control.addEventListener("click", async () => {
+    control.disabled = true;
+    try {
+      const estado = await invoke<EstadoGanchos>("conectar_ganchos", { agente, conectar: !conectado });
+      mostrar(estado);
+      avisar(conectado ? t("Listo: abrí {0} de nuevo para que tome el cambio", titulo) : t("Desconectado"));
+    } catch (error) {
+      control.disabled = false;
+      avisar(String(error));
+    }
+  });
+  void invoke<EstadoGanchos>("estado_ganchos").then(mostrar).catch(() => undefined);
+  return fila(t("Estado exacto de {0}", titulo), control, descripcion);
+}
+
 function seccionGeneral(): HTMLElement[] {
   return [
     fila(
@@ -182,6 +213,16 @@ function seccionGeneral(): HTMLElement[] {
       t("Conectar con Claude Code"),
       boton(t("Copiar comando"), () => void copiarComandoMcp()),
       t("Pegalo en una terminal: registra el MCP de MahzzTerm en Claude Code."),
+    ),
+    filaGancho(
+      "claude",
+      "Claude Code",
+      t("Claude Code le avisa a MahzzTerm qué está haciendo: qué herramienta usa, cuándo pide permiso y cuándo terminó. Agrega hooks a ~/.claude/settings.json sin tocar los tuyos."),
+    ),
+    filaGancho(
+      "codex",
+      "Codex",
+      t("Codex avisa cuando termina y con qué mensaje. Agrega «notify» a ~/.codex/config.toml."),
     ),
     fila(t("Avisar cuando termina un comando largo"), interruptor("avisarComandos")),
     fila(t("Segundos para avisar"), numero("segundosAviso", 5, 3600)),

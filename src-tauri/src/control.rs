@@ -156,6 +156,12 @@ fn atender(app: &AppHandle, mut conexion: TcpStream, puerto: u16, clave: &str) {
         return;
     }
 
+    if accion == "agente_evento" {
+        let _ = app.emit_to("main", "mahzz:agente", &args);
+        responder(&mut conexion, "200 OK", &json!({ "ok": true }));
+        return;
+    }
+
     if accion == "abrir_desde_windows" {
         if let Some(ventana) = app.get_webview_window("main") {
             let _ = ventana.unminimize();

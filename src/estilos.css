@@ -1863,6 +1863,35 @@ textarea.dialogo__entrada {
   text-overflow: ellipsis;
 }
 
+.agentes__actividad {
+  overflow: hidden;
+  margin-top: 2px;
+  color: var(--texto);
+  font-family: var(--fuente-mono, ui-monospace, monospace);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.85;
+}
+
+.agentes__fila--atencion .agentes__actividad {
+  color: #f4c96b;
+  opacity: 1;
+}
+
+.agentes__consumo {
+  color: var(--texto-suave);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.agentes__permiso {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  padding: 0 8px 8px 27px;
+}
+
 .agentes__estado {
   display: flex;
   flex: none;

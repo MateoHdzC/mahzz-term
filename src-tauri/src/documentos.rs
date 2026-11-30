@@ -97,7 +97,14 @@ fn esperar(mut comando: Command) {
 fn con_office(origen: &Path, destino: &Path, script: &str) -> bool {
     let mut comando = Command::new("powershell.exe");
     comando
-        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script])
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-Command",
+            script,
+        ])
         .env("MAHZZ_ORIGEN", origen)
         .env("MAHZZ_DESTINO", destino);
     esperar(comando);
@@ -121,7 +128,8 @@ fn con_libreoffice(origen: &Path, destino: &Path) -> bool {
     let Some(soffice) = libreoffice() else {
         return false;
     };
-    let Ok(salida) = carpeta_vistas().map(|carpeta| carpeta.join(format!("lo-{}", std::process::id())))
+    let Ok(salida) =
+        carpeta_vistas().map(|carpeta| carpeta.join(format!("lo-{}", std::process::id())))
     else {
         return false;
     };
@@ -142,8 +150,8 @@ fn con_libreoffice(origen: &Path, destino: &Path) -> bool {
         .map(|nombre| salida.join(nombre).with_extension("pdf"));
     esperar(comando);
     let listo = convertido
-            .as_ref()
-            .is_some_and(|pdf| fs::rename(pdf, destino).is_ok());
+        .as_ref()
+        .is_some_and(|pdf| fs::rename(pdf, destino).is_ok());
     let _ = fs::remove_dir_all(&salida);
     listo
 }

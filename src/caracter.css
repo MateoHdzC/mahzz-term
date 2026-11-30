@@ -1,0 +1,452 @@
+:root[data-modo="claro"] {
+  --fondo-hover: #1d1a260d;
+}
+
+:root[data-modo="claro"] .bloque:hover {
+  background: #1d1a2606;
+}
+
+:root[data-modo="claro"] .bloque__codigo {
+  color: var(--peligro);
+}
+
+:root[data-modo="claro"] body:has(dialog[open])::after {
+  background: #1d1a2640;
+}
+
+:root {
+  --sombra-suave: 0 1px 2px #00000040, 0 4px 14px #00000030;
+}
+
+:root[data-modo="claro"] {
+  --sombra-suave: 0 1px 2px #1d1a2614, 0 4px 14px #1d1a2610;
+}
+
+:root {
+  --transicion: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --rebote: 220ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  --degrade: linear-gradient(90deg, var(--acento), var(--acento-claro));
+}
+
+:root body {
+  font-family: "Inter Variable", "Segoe UI", sans-serif;
+  font-size: 13px;
+}
+
+:root .barra {
+  position: relative;
+  background:
+    radial-gradient(120% 220% at 0% 0%, color-mix(in srgb, var(--acento) 18%, transparent), transparent 55%),
+    var(--fondo-barra);
+  border-bottom: 0;
+}
+
+:root .barra::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--acento), var(--acento-claro) 40%, transparent);
+  opacity: 0.7;
+  content: "";
+  pointer-events: none;
+}
+
+:root .barra__logo {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--acento) 70%, transparent));
+}
+
+:root .barra__boton {
+  border-radius: 8px;
+  transition:
+    background-color var(--transicion),
+    color var(--transicion),
+    transform var(--rebote);
+}
+
+:root .barra__boton:hover {
+  transform: scale(1.1);
+}
+
+:root .barra__boton[aria-pressed="true"] {
+  color: var(--acento-claro);
+  background: color-mix(in srgb, var(--acento) 22%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--acento) 45%, transparent);
+}
+
+:root .barra .pestana {
+  border-radius: 10px 10px 0 0;
+  font-weight: 500;
+}
+
+:root .barra .pestana--activa,
+:root .barra .pestana--activa:hover {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-pestana) 22%, transparent), transparent 85%),
+    var(--fondo);
+  border-color: color-mix(in srgb, var(--color-pestana) 40%, var(--borde));
+}
+
+:root .barra .pestana--activa::before {
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-pestana), var(--acento-claro));
+  border-radius: 10px 10px 0 0;
+  box-shadow: 0 0 12px var(--color-pestana);
+}
+
+:root .barra .pestana--activa .pestana__punto {
+  animation: caracter-latir 2.4s ease-in-out infinite;
+}
+
+:root .barra .boton-nueva:hover {
+  color: var(--acento-claro);
+  transform: rotate(90deg);
+  transition:
+    background-color var(--transicion),
+    color var(--transicion),
+    transform var(--rebote);
+}
+
+:root .bloques__interior {
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+:root .bloque {
+  padding: 10px 14px 12px 18px;
+  background: color-mix(in srgb, var(--texto) 2.5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--borde) 70%, transparent);
+  border-radius: 12px;
+  animation: caracter-deslizar 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+:root .bloque--inicio {
+  background: transparent;
+  border-color: transparent;
+}
+
+:root .cuerpo--color .bloque:not(.bloque--error),
+:root .bloque--error {
+  border-left-color: color-mix(in srgb, var(--borde) 70%, transparent);
+}
+
+:root .bloque--error {
+  border-color: color-mix(in srgb, var(--peligro) 35%, transparent);
+}
+
+:root .bloque--seleccionado,
+:root .bloque--seleccionado:hover {
+  border-color: color-mix(in srgb, var(--acento) 55%, transparent);
+}
+
+:root .bloque::before {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 6px;
+  width: 3px;
+  background: linear-gradient(180deg, var(--acento), var(--acento-claro));
+  border-radius: 3px;
+  opacity: 0.35;
+  transition: opacity var(--transicion), box-shadow var(--transicion);
+  content: "";
+}
+
+:root .bloque--inicio::before {
+  display: none;
+}
+
+:root .bloque:hover {
+  border-color: color-mix(in srgb, var(--acento) 30%, var(--borde));
+  background: radial-gradient(80% 140% at 0% 0%, color-mix(in srgb, var(--acento) 10%, transparent), transparent 70%);
+}
+
+:root .bloque:hover::before,
+:root .bloque--seleccionado::before {
+  opacity: 1;
+  box-shadow: 0 0 10px var(--acento);
+}
+
+:root .bloque--error::before {
+  background: var(--peligro);
+  opacity: 0.9;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--peligro) 70%, transparent);
+}
+
+:root .bloque__comando {
+  margin-top: 4px;
+  font-size: calc(var(--tamano-mono) + 1px);
+}
+
+:root .bloque--inicio .bloque__comando::before {
+  content: none;
+}
+
+:root .bloque__comando::before {
+  margin-right: 8px;
+  color: var(--acento-claro);
+  text-shadow: 0 0 8px var(--acento);
+  content: "❯";
+}
+
+:root .bloque__meta {
+  gap: 4px 6px;
+}
+
+:root .bloque__meta > span {
+  padding: 0 7px;
+  background: color-mix(in srgb, var(--texto) 6%, transparent);
+  border-radius: 999px;
+}
+
+:root .bloque__meta > .bloque__carpeta,
+:root .bloque__meta > .bloque__rama {
+  background: color-mix(in srgb, var(--acento) 16%, transparent);
+}
+
+:root .bloque__meta > .bloque__codigo {
+  color: #ffffff;
+  background: var(--peligro);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--peligro) 60%, transparent);
+}
+
+:root .bloque__boton:hover:not(:disabled) {
+  color: var(--acento-claro);
+  transform: scale(1.12);
+}
+
+:root {
+  --borde-vivo: color-mix(in srgb, var(--acento) 32%, var(--borde));
+  --brillo: 0 0 40px color-mix(in srgb, var(--acento) 14%, transparent);
+  --sombra-flotante: 0 24px 60px #000000b0, var(--brillo);
+}
+
+:root[data-modo="claro"] {
+  --sombra-flotante: 0 18px 48px #1d1a2626, var(--brillo);
+}
+
+:root .dialogo,
+:root .selector,
+:root .ajustes,
+:root .agentes,
+:root .menu {
+  background:
+    radial-gradient(140% 60% at 0% 0%, color-mix(in srgb, var(--acento) 9%, transparent), transparent 60%),
+    var(--fondo-elevado);
+  border: 1px solid var(--borde-vivo);
+  box-shadow: var(--sombra-flotante);
+}
+
+:root .dialogo,
+:root .selector,
+:root .agentes {
+  border-radius: 14px;
+}
+
+:root .ajustes {
+  border-radius: 16px;
+}
+
+:root .menu {
+  border-radius: 11px;
+}
+
+:root .dialogo[open],
+:root .selector[open],
+:root .ajustes[open] {
+  animation: caracter-aparecer var(--rebote);
+}
+
+:root .menu,
+:root .agentes:not([hidden]) {
+  animation: caracter-aparecer 200ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+:root .dialogo__titulo {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+:root .menu__opcion,
+:root .selector__item,
+:root .ajustes__seccion,
+:root .agentes__fila {
+  border-radius: 8px;
+  transition:
+    background-color var(--transicion),
+    color var(--transicion),
+    transform var(--rebote);
+}
+
+:root .menu__opcion:hover,
+:root .selector__item:hover,
+:root .ajustes__seccion:hover {
+  background: color-mix(in srgb, var(--acento) 14%, transparent);
+  transform: translateX(2px);
+}
+
+:root .selector__item--activo,
+:root .selector__item--activo:hover,
+:root .ajustes__seccion[aria-current="true"] {
+  color: var(--texto);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--acento) 30%, transparent), color-mix(in srgb, var(--acento) 6%, transparent));
+  box-shadow: inset 3px 0 0 var(--acento-claro);
+}
+
+:root .ajustes__nav {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--acento) 8%, transparent), transparent 40%),
+    var(--fondo-barra);
+}
+
+:root .boton {
+  border-radius: 9px;
+  transition:
+    background-color var(--transicion),
+    box-shadow var(--transicion),
+    transform var(--rebote);
+}
+
+:root .boton:hover {
+  background: color-mix(in srgb, var(--texto) 12%, transparent);
+}
+
+:root .boton:active {
+  transform: scale(0.97);
+}
+
+:root .boton--principal {
+  background: var(--degrade);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--acento) 35%, transparent);
+}
+
+:root .boton--principal:hover {
+  background: var(--degrade);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--acento) 55%, transparent);
+  transform: translateY(-1px);
+}
+
+:root .dialogo__entrada:focus,
+:root .selector__entrada:focus {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 25%, transparent);
+}
+
+:root .aviso {
+  border: 1px solid var(--borde-vivo);
+  border-radius: 11px;
+  box-shadow: var(--sombra-flotante), inset 3px 0 0 var(--acento);
+  animation: caracter-aviso var(--rebote);
+}
+
+:root .archivos,
+:root .cambios,
+:root .visor,
+:root .copiloto:not(.copiloto--flotante) {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--acento) 6%, transparent), transparent 180px),
+    var(--fondo-barra);
+}
+
+:root .archivos:not([hidden]) {
+  animation: caracter-lateral-izquierda 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+:root .cambios:not([hidden]),
+:root .visor:not([hidden]),
+:root .copiloto:not([hidden]):not(.copiloto--flotante) {
+  animation: caracter-lateral-derecha 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+:root .copiloto--flotante:not([hidden]) {
+  border-color: var(--borde-vivo);
+  box-shadow: var(--sombra-flotante);
+  animation: caracter-aparecer var(--rebote);
+}
+
+:root .archivos__encabezado,
+:root .cambios__encabezado,
+:root .copiloto__encabezado {
+  position: relative;
+}
+
+:root .archivos__encabezado::after,
+:root .cambios__encabezado::after,
+:root .copiloto__encabezado::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--acento), transparent 70%);
+  opacity: 0.55;
+  content: "";
+  pointer-events: none;
+}
+
+:root .archivos__fila {
+  border-radius: 7px;
+}
+
+:root .archivos__fila--seleccionada {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--acento) 26%, transparent), color-mix(in srgb, var(--acento) 6%, transparent));
+  box-shadow: inset 2px 0 0 var(--acento-claro);
+}
+
+:root .agentes__fila:hover {
+  border-color: var(--borde-vivo);
+}
+
+@keyframes caracter-deslizar {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+@keyframes caracter-latir {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-pestana) 25%, transparent);
+  }
+}
+
+@keyframes caracter-aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+}
+
+@keyframes caracter-aviso {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.96);
+  }
+}
+
+@keyframes caracter-lateral-izquierda {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+@keyframes caracter-lateral-derecha {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root *,
+  :root *::before {
+    animation: none !important;
+  }
+}

@@ -5,6 +5,8 @@ Todas las versiones de MahzzTerm. Las fechas usan el formato año-mes-día.
 ## [Sin publicar]
 
 ### Agregado
+- **Nueva identidad visual.** La barra lleva un degradé con el color del logo y la pestaña activa brilla. Cada comando es una tarjeta con su línea de color, las etiquetas de carpeta, rama y tiempo, y el código de error en rojo. Los paneles laterales, Ajustes, los menús y los diálogos comparten el mismo estilo y entran con animación. La interfaz usa la fuente Inter, incluida en la app. Si Windows tiene activado reducir las animaciones, se respeta.
+- **Tema MahzzTerm claro**, de fábrica en Ajustes → Temas. Como el oscuro, toma el color del logo elegido.
 - **Estado exacto de Claude Code y Codex.** Con un clic en Ajustes → General, MahzzTerm se conecta a los hooks de Claude Code y al aviso de Codex. El panel de agentes deja de adivinar mirando la pantalla: muestra qué herramienta está usando el agente (por ejemplo `Bash: npm install`), cuándo pide permiso y con qué mensaje terminó. Si el agente se interrumpe, a los 15 segundos vuelve solo a «esperando».
 - **Aprobar o rechazar desde el panel de agentes.** Cuando Claude Code pide permiso, aparecen los botones Aprobar y Rechazar, sin tener que ir a su pestaña.
 - **Consumo por sesión de Claude Code:** tokens usados y cuánto costaría por API, según el modelo.

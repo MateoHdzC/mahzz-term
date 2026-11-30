@@ -54,7 +54,32 @@ export const TEMA_MAHZZ: Tema = {
   ],
 };
 
-let temas: Tema[] = [TEMA_MAHZZ];
+export const TEMA_MAHZZ_CLARO: Tema = {
+  id: "mahzz-claro",
+  nombre: "MahzzTerm claro",
+  colores: {
+    fondo: "#fbfafd",
+    barra: "#f1eff6",
+    elevado: "#ffffff",
+    borde: "#e2ddec",
+    texto: "#1d1a26",
+    textoSuave: "#6b6779",
+    acento: "#7a35f0",
+    acentoClaro: "#6a2fd6",
+  },
+  ansi: [
+    "#2a2733", "#d62e4c", "#1f9a5a", "#a86b00", "#2763d6", "#7a35f0", "#0f8aa0", "#5e5a6b",
+    "#8a8698", "#e8425f", "#24b36a", "#c27f00", "#3b78ec", "#8f4dff", "#14a3bc", "#1d1a26",
+  ],
+};
+
+const BASES = new Set([TEMA_MAHZZ.id, TEMA_MAHZZ_CLARO.id]);
+
+export function esTemaBase(id: string): boolean {
+  return BASES.has(id);
+}
+
+let temas: Tema[] = [TEMA_MAHZZ, TEMA_MAHZZ_CLARO];
 
 function esValido(tema: Tema): boolean {
   return (
@@ -68,7 +93,7 @@ function esValido(tema: Tema): boolean {
 
 export async function cargarTemas(): Promise<void> {
   const propios = await invoke<Tema[]>("leer_temas");
-  temas = [TEMA_MAHZZ, ...propios.filter((tema) => esValido(tema) && tema.id !== TEMA_MAHZZ.id)];
+  temas = [TEMA_MAHZZ, TEMA_MAHZZ_CLARO, ...propios.filter((tema) => esValido(tema) && !BASES.has(tema.id))];
 }
 
 export function listaTemas(): readonly Tema[] {
@@ -97,8 +122,20 @@ function mezclar(base: string, color: string, cantidad: number): string {
 
 function conColoresDelLogo(tema: Tema): Tema {
   const logo = ajustes().logo;
-  if (tema.id !== TEMA_MAHZZ.id || logo === "clasico") return tema;
+  if (!BASES.has(tema.id) || logo === "clasico") return tema;
   const { acento, acentoClaro } = COLORES_LOGO[logo];
+  if (tema.id === TEMA_MAHZZ_CLARO.id) {
+    return {
+      ...tema,
+      colores: {
+        ...tema.colores,
+        acento: mezclar(acento, "#000000", 0.12),
+        acentoClaro: mezclar(acento, "#000000", 0.25),
+        barra: mezclar("#f1f1f4", acento, 0.05),
+        borde: mezclar("#e2e2e8", acento, 0.12),
+      },
+    };
+  }
   return {
     ...tema,
     colores: {
@@ -118,6 +155,12 @@ export function aplicarTema(base: Tema = temaActual()): void {
   tema.ansi.forEach((color, indice) => raiz.setProperty(`--ansi-${indice}`, color));
   raiz.setProperty("--fuente-mono", `"${ajustes().fuente}", "JetBrains Mono", Consolas, monospace`);
   raiz.setProperty("--tamano-mono", `${ajustes().tamanoFuente}px`);
+  document.documentElement.dataset.modo = esClaro(tema.colores.fondo) ? "claro" : "oscuro";
+}
+
+function esClaro(hex: string): boolean {
+  const canal = (i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+  return 0.2126 * canal(0) + 0.7152 * canal(1) + 0.0722 * canal(2) > 0.5;
 }
 
 export function temaTerminal(base: Tema = temaActual()): ITheme {

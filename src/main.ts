@@ -1,5 +1,6 @@
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/700.css";
+import "@fontsource-variable/inter";
 import { invoke } from "@tauri-apps/api/core";
 import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
 import { ajustes, alCambiarAjustes, cambiarAjustes, cargarAjustes } from "./ajustes";
@@ -7,6 +8,7 @@ import { confirmar } from "./dialogos";
 import { cargarCuenta } from "./cuenta";
 import { definirAtajos } from "./atajos";
 import "./estilos.css";
+import "./caracter.css";
 import type { PedidoWindows } from "./control";
 import { carpetaDe, GestorPestanas } from "./gestor";
 import { cargarHistorial } from "./historial";

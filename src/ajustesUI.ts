@@ -13,6 +13,7 @@ import {
   guardarTema,
   listaTemas,
   TEMA_MAHZZ,
+  esTemaBase,
   temaActual,
   type ClaveColor,
   type Tema,
@@ -308,10 +309,10 @@ function seccionTerminal(): HTMLElement[] {
 
 function seccionTemas(redibujar: () => void): HTMLElement[] {
   const tema = temaActual();
-  const editable = tema.id !== TEMA_MAHZZ.id;
+  const editable = !esTemaBase(tema.id);
 
   const elegir = lista(
-    listaTemas().map((actual) => [actual.id, actual.nombre]),
+    listaTemas().map((actual) => [actual.id, esTemaBase(actual.id) ? t(actual.nombre) : actual.nombre]),
     tema.id,
     (id) => void cambiarAjustes({ tema: id }).then(redibujar),
   );

@@ -3,7 +3,7 @@ import { ajustes, alCambiarAjustes, cambiarAjustes, type Ajustes } from "./ajust
 import { avisar } from "./dialogos";
 import { cargarHistorial, entradasHistorial, type EntradaHistorial } from "./historial";
 import { t } from "./i18n";
-import { guardarTema, listaTemas, TEMA_MAHZZ, type Tema } from "./temas";
+import { esTemaBase, guardarTema, listaTemas, type Tema } from "./temas";
 
 export interface Perfil {
   nombre: string | null;
@@ -73,7 +73,7 @@ async function armarPaquete(fecha: number): Promise<Paquete> {
     version: 1,
     fecha,
     ajustes: ajustesCompartidos(),
-    temas: listaTemas().filter((tema) => tema.id !== TEMA_MAHZZ.id),
+    temas: listaTemas().filter((tema) => !esTemaBase(tema.id)),
     guardados: await invoke<ComandoRemoto[]>("leer_guardados"),
     historial: [...entradasHistorial()],
   };

@@ -409,6 +409,7 @@ const INGLES: Record<string, string> = {
   "Tarea {0} unida": "Task {0} merged",
   "Tarea {0} descartada": "Task {0} discarded",
   "Posición de las pestañas": "Tab position",
+  "MahzzTerm claro": "MahzzTerm light",
   "Arriba": "Top",
   "A la izquierda": "Left",
   "A la derecha": "Right",

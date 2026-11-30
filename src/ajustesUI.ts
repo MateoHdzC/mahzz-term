@@ -267,6 +267,15 @@ function seccionApariencia(): HTMLElement[] {
   return [
     fila(t("Logo"), selectorLogo(), t("Se ve en la barra de la app, la barra de tareas y Alt+Tab. Con el tema MahzzTerm, los colores de la app siguen al logo.")),
     fila(
+      t("Estilo de la interfaz"),
+      lista(
+        [["caracter", t("Con carácter")], ["clasico", t("Clásico (anterior)")]],
+        ajustes().estilo,
+        (estilo) => void cambiarAjustes({ estilo: estilo as Ajustes["estilo"] }),
+      ),
+      t("Con carácter es el estilo nuevo, con el color del logo y animaciones. Clásico es el de las versiones anteriores."),
+    ),
+    fila(
       t("Fuente"),
       lista(FUENTES.map((fuente) => [fuente, fuente]), ajustes().fuente, (fuente) => void cambiarAjustes({ fuente })),
     ),

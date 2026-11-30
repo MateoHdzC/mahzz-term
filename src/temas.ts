@@ -155,6 +155,7 @@ export function aplicarTema(base: Tema = temaActual()): void {
   tema.ansi.forEach((color, indice) => raiz.setProperty(`--ansi-${indice}`, color));
   raiz.setProperty("--fuente-mono", `"${ajustes().fuente}", "JetBrains Mono", Consolas, monospace`);
   raiz.setProperty("--tamano-mono", `${ajustes().tamanoFuente}px`);
+  document.documentElement.dataset.estilo = ajustes().estilo;
   document.documentElement.dataset.modo = esClaro(tema.colores.fondo) ? "claro" : "oscuro";
 }
 

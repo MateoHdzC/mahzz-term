@@ -4,6 +4,9 @@ import { guardarIdioma } from "./i18n";
 export const LOGOS = ["clasico", "azul", "oceano", "esmeralda", "hielo", "aurora"] as const;
 export type Logo = (typeof LOGOS)[number];
 
+export const ESTILOS = ["caracter", "clasico"] as const;
+export type Estilo = (typeof ESTILOS)[number];
+
 export interface Ajustes {
   idioma: "auto" | "es" | "en";
   primerUsoHecho: boolean;
@@ -13,6 +16,7 @@ export interface Ajustes {
   cursor: "bar" | "block" | "underline";
   parpadeo: boolean;
   logo: Logo;
+  estilo: Estilo;
   scrollback: number;
   restaurarPestanas: boolean;
   posicionPestanas: "arriba" | "izquierda" | "derecha";
@@ -39,6 +43,7 @@ const VALORES_INICIALES: Ajustes = {
   cursor: "bar",
   parpadeo: true,
   logo: "clasico",
+  estilo: "caracter",
   scrollback: 10_000,
   restaurarPestanas: true,
   posicionPestanas: "arriba",
@@ -68,6 +73,7 @@ function combinar(leidos: Record<string, unknown>): Ajustes {
   }
   const combinados = resultado as unknown as Ajustes;
   if (!(LOGOS as readonly string[]).includes(combinados.logo)) combinados.logo = "clasico";
+  if (!(ESTILOS as readonly string[]).includes(combinados.estilo)) combinados.estilo = "caracter";
   return combinados;
 }
 

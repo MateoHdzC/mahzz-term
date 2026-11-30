@@ -3,6 +3,7 @@ mod archivos;
 mod cambios;
 mod control;
 mod datos;
+mod documentos;
 mod entorno;
 mod explorador;
 mod ganchos;
@@ -114,6 +115,7 @@ pub fn iniciar() {
             explorador::fecha_archivo,
             explorador::guardar_texto,
             explorador::leer_binario,
+            documentos::documento_a_pdf,
             explorador::leer_texto,
             explorador::mover_rutas,
             explorador::renombrar_ruta,

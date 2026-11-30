@@ -409,6 +409,8 @@ const INGLES: Record<string, string> = {
   "Tarea {0} unida": "Task {0} merged",
   "Tarea {0} descartada": "Task {0} discarded",
   "Posición de las pestañas": "Tab position",
+  "Preparando la vista del documento…": "Preparing the document preview…",
+  "Para ver este archivo igual que en Office hace falta Microsoft Office o LibreOffice. Usá \"Abrir afuera\".": "To see this file exactly as in Office you need Microsoft Office or LibreOffice. Use \"Open outside\".",
   "Estilo de la interfaz": "Interface style",
   "Con carácter": "Bold",
   "Clásico (anterior)": "Classic (previous)",

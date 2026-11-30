@@ -2,6 +2,11 @@
 
 Todas las versiones de MahzzTerm. Las fechas usan el formato año-mes-día.
 
+## [Sin publicar]
+
+### Cambiado
+- **Word, PowerPoint y Excel se ven como en Office.** Si la PC tiene Microsoft Office o LibreOffice, los .docx, .doc, .rtf, .odt, .pptx, .ppt y .odp se convierten por atrás a PDF (de solo lectura y con las macros apagadas) y se ven exactos: páginas, fuentes, imágenes y diapositivas. Sin Office, los .docx se dibujan como páginas de Word. Las planillas se ven como en Excel, con letras de columna, números de fila y cuadrícula.
+
 ## [0.8.0] - 2026-11-30
 
 ### Agregado

@@ -23,7 +23,7 @@ import { tags } from "@lezer/highlight";
 import { avisar, confirmar } from "./dialogos";
 import { t } from "./i18n";
 
-type Tipo = "codigo" | "markdown" | "html" | "imagen" | "video" | "audio" | "pdf" | "hoja" | "word" | "binario";
+type Tipo = "codigo" | "markdown" | "html" | "imagen" | "video" | "audio" | "pdf" | "hoja" | "word" | "presentacion" | "binario";
 
 interface Documento {
   ruta: string;
@@ -59,9 +59,10 @@ const EXTENSIONES: Record<string, Tipo> = {
   mp3: "audio", wav: "audio", ogg: "audio", flac: "audio", m4a: "audio", opus: "audio",
   pdf: "pdf",
   xlsx: "hoja", xlsm: "hoja", xls: "hoja", ods: "hoja", csv: "hoja", tsv: "hoja",
-  docx: "word",
+  docx: "word", docm: "word", doc: "word", rtf: "word", odt: "word",
+  pptx: "presentacion", pptm: "presentacion", ppt: "presentacion", pps: "presentacion", ppsx: "presentacion", odp: "presentacion",
   exe: "binario", dll: "binario", zip: "binario", "7z": "binario", rar: "binario", iso: "binario", msi: "binario",
-  pptx: "binario", ppt: "binario", doc: "binario", uasset: "binario", umap: "binario", blend: "binario", fbx: "binario",
+  uasset: "binario", umap: "binario", blend: "binario", fbx: "binario",
 };
 
 const TIPOS_MIME: Record<string, string> = {
@@ -124,6 +125,36 @@ function tamanoLegible(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function letraDeColumna(indice: number): string {
+  let letra = "";
+  for (let resto = indice + 1; resto > 0; resto = Math.floor((resto - 1) / 26)) {
+    letra = String.fromCharCode(65 + ((resto - 1) % 26)) + letra;
+  }
+  return letra;
+}
+
+function ponerEncabezadosDeHoja(contenedor: HTMLElement): void {
+  const tabla = contenedor.querySelector("table");
+  if (!tabla) return;
+  const filas = [...tabla.rows];
+  const columnas = Math.max(0, ...filas.map((fila) => [...fila.cells].reduce((total, celda) => total + celda.colSpan, 0)));
+  filas.forEach((fila, indice) => {
+    const numero = document.createElement("th");
+    numero.className = "visor__fila-numero";
+    numero.textContent = String(indice + 1);
+    fila.prepend(numero);
+  });
+  const cabecera = tabla.createTHead().insertRow();
+  const esquina = document.createElement("th");
+  esquina.className = "visor__esquina";
+  cabecera.append(esquina);
+  for (let indice = 0; indice < columnas; indice++) {
+    const letra = document.createElement("th");
+    letra.textContent = letraDeColumna(indice);
+    cabecera.append(letra);
+  }
 }
 
 function nota(texto: string): HTMLElement {
@@ -502,13 +533,8 @@ export class PanelVisor {
       await this.mostrarHoja(documento, bytes);
       return;
     }
-    if (documento.tipo === "word") {
-      const mammoth = await import("mammoth");
-      const resultado = await mammoth.convertToHtml({ arrayBuffer: bytes });
-      const lectura = document.createElement("article");
-      lectura.className = "visor__md visor__word";
-      lectura.innerHTML = await limpiarHtml(resultado.value);
-      documento.contenido.replaceChildren(lectura);
+    if (documento.tipo === "word" || documento.tipo === "presentacion") {
+      await this.mostrarDocumento(documento, bytes);
       return;
     }
 
@@ -538,6 +564,64 @@ export class PanelVisor {
     documento.contenido.replaceChildren(marco);
   }
 
+  private mostrarPdf(documento: Documento, bytes: ArrayBuffer): void {
+    if (documento.url) URL.revokeObjectURL(documento.url);
+    const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    documento.url = url;
+    const marco = document.createElement("iframe");
+    marco.src = url;
+    marco.title = nombreDe(documento.ruta);
+    const contenedor = document.createElement("div");
+    contenedor.className = "visor__medio visor__medio--pdf";
+    contenedor.append(marco);
+    documento.contenido.replaceChildren(contenedor);
+  }
+
+  private async mostrarDocumento(documento: Documento, bytes: ArrayBuffer): Promise<void> {
+    const cargando = nota(t("Preparando la vista del documento…"));
+    cargando.classList.add("visor__cargando");
+    documento.contenido.replaceChildren(cargando);
+    let pdf: string | null = null;
+    try {
+      pdf = await invoke<string | null>("documento_a_pdf", { ruta: documento.ruta });
+    } catch {
+      pdf = null;
+    }
+    if (pdf) {
+      this.mostrarPdf(documento, await invoke<ArrayBuffer>("leer_binario", { ruta: pdf }));
+      return;
+    }
+    if (extension(documento.ruta) === "docx") {
+      const { renderAsync } = await import("docx-preview");
+      const hoja = document.createElement("div");
+      hoja.className = "visor__docx";
+      const estilos = document.createElement("div");
+      await renderAsync(bytes, hoja, estilos, {
+        className: "docx",
+        inWrapper: true,
+        ignoreLastRenderedPageBreak: false,
+        experimental: true,
+        renderHeaders: true,
+        renderFooters: true,
+        renderFootnotes: true,
+      });
+      for (const elemento of hoja.querySelectorAll("script, iframe, object, embed")) elemento.remove();
+      hoja.prepend(...estilos.childNodes);
+      hoja.addEventListener("click", (evento) => {
+        const enlace = (evento.target as HTMLElement).closest("a");
+        if (!enlace) return;
+        evento.preventDefault();
+        const destino = enlace.getAttribute("href") ?? "";
+        if (/^https?:\/\//i.test(destino)) void invoke("abrir_externo", { destino });
+      });
+      documento.contenido.replaceChildren(hoja);
+      return;
+    }
+    documento.contenido.replaceChildren(
+      nota(t("Para ver este archivo igual que en Office hace falta Microsoft Office o LibreOffice. Usá \"Abrir afuera\".")),
+    );
+  }
+
   private async mostrarHoja(documento: Documento, bytes: ArrayBuffer): Promise<void> {
     const XLSX = await import("xlsx");
     const libro = XLSX.read(new Uint8Array(bytes), { type: "array", sheetRows: 3000, dense: true });
@@ -551,6 +635,7 @@ export class PanelVisor {
       for (const boton of hojas.children) boton.classList.toggle("visor__hoja-activa", (boton as HTMLElement).dataset.hoja === nombre);
       const html = XLSX.utils.sheet_to_html(libro.Sheets[nombre], { header: "", footer: "" });
       tabla.innerHTML = await limpiarHtml(html);
+      ponerEncabezadosDeHoja(tabla);
     };
     for (const nombre of libro.SheetNames) {
       const boton = document.createElement("button");

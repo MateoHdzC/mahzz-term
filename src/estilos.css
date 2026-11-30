@@ -2564,10 +2564,6 @@ textarea.dialogo__entrada {
   border-top: 1px solid var(--borde);
 }
 
-.visor__word {
-  max-width: 900px;
-}
-
 .visor__medio {
   display: grid;
   place-items: center;
@@ -2618,13 +2614,6 @@ textarea.dialogo__entrada {
   font-family: var(--fuente-mono);
   font-size: 12px;
   white-space: nowrap;
-}
-
-.visor__tabla tr:first-child td {
-  position: sticky;
-  top: 0;
-  font-weight: 700;
-  background: var(--fondo-elevado);
 }
 
 .visor__hojas {
@@ -3790,4 +3779,102 @@ textarea.dialogo__entrada {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+.visor__tabla {
+  color: #000000;
+  font-family: Calibri, "Segoe UI", sans-serif;
+  font-size: 14px;
+  background: #ffffff;
+}
+
+.visor__tabla table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.visor__tabla td {
+  height: 20px;
+  min-width: 64px;
+  padding: 0 4px;
+  color: #000000;
+  border: 0;
+  border-right: 1px solid #d4d4d4;
+  border-bottom: 1px solid #d4d4d4;
+}
+
+.visor__tabla th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0 6px;
+  color: #444444;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: center;
+  background: #f3f3f3;
+  border: 0;
+  border-right: 1px solid #c8c8c8;
+  border-bottom: 1px solid #c8c8c8;
+}
+
+.visor__tabla th.visor__fila-numero {
+  left: 0;
+  z-index: 1;
+  min-width: 42px;
+}
+
+.visor__tabla th.visor__esquina {
+  left: 0;
+  z-index: 2;
+}
+
+.visor__tabla tbody th.visor__fila-numero {
+  position: sticky;
+  top: auto;
+}
+
+.visor__hojas {
+  background: #f3f3f3;
+  border-top: 1px solid #c8c8c8;
+}
+
+.visor__hojas button {
+  color: #444444;
+  border-radius: 0;
+}
+
+.visor__hojas button.visor__hoja-activa {
+  color: #107c41;
+  font-weight: 600;
+  background: #ffffff;
+  box-shadow: inset 0 -2px 0 #107c41;
+}
+
+.visor__docx {
+  min-height: 100%;
+  background: #e8e8e8;
+}
+
+.visor__docx .docx-wrapper {
+  padding: 24px;
+  background: #e8e8e8;
+}
+
+.visor__docx .docx-wrapper > section.docx {
+  margin-bottom: 24px;
+  box-shadow: 0 2px 10px #00000040;
+}
+
+.visor__cargando {
+  display: grid;
+  place-items: center;
+  min-height: 60%;
+  animation: visor-latir 1.4s ease-in-out infinite;
+}
+
+@keyframes visor-latir {
+  50% {
+    opacity: 0.45;
+  }
 }

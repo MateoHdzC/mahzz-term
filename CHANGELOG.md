@@ -2,7 +2,7 @@
 
 Todas las versiones de MahzzTerm. Las fechas usan el formato año-mes-día.
 
-## [Sin publicar]
+## [0.8.0] - 2026-11-30
 
 ### Agregado
 - **Nueva identidad visual.** La barra lleva un degradé con el color del logo y la pestaña activa brilla. Cada comando es una tarjeta con su línea de color, las etiquetas de carpeta, rama y tiempo, y el código de error en rojo. Los paneles laterales, Ajustes, los menús y los diálogos comparten el mismo estilo y entran con animación. La interfaz usa la fuente Inter, incluida en la app. Si Windows tiene activado reducir las animaciones, se respeta. Quien prefiera el aspecto anterior lo vuelve a poner en Ajustes → Apariencia → **Estilo de la interfaz** → Clásico.

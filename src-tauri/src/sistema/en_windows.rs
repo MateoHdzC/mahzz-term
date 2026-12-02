@@ -30,7 +30,7 @@ use windows::{
                 SHFileOperationW, ShellExecuteW, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI,
                 FOF_SILENT, FO_DELETE, SHFILEOPSTRUCTW,
             },
-            WindowsAndMessaging::SW_SHOWNORMAL,
+            WindowsAndMessaging::{AllowSetForegroundWindow, SW_SHOWNORMAL},
         },
     },
 };
@@ -59,6 +59,12 @@ pub fn separar_proceso(comando: &mut Command) {
         }
     }
     comando.creation_flags(PROCESO_SEPARADO | NUEVO_GRUPO);
+}
+
+pub fn ceder_frente(pid: u32) {
+    unsafe {
+        let _ = AllowSetForegroundWindow(pid);
+    }
 }
 
 pub fn abrir(destino: &str) -> Result<(), String> {

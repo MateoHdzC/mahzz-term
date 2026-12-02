@@ -40,6 +40,8 @@ pub fn separar_proceso(comando: &mut Command) {
     comando.process_group(0);
 }
 
+pub fn ceder_frente(_pid: u32) {}
+
 pub fn preparar_entorno() {
     let salida = Command::new("/bin/zsh")
         .args(["-lc", "printf '\\n%s' \"$PATH\""])

@@ -8,7 +8,10 @@ use std::{
 
 use serde_json::{json, Value};
 
-use crate::{control::ruta_control, sistema::separar_proceso};
+use crate::{
+    control::ruta_control,
+    sistema::{ceder_frente, separar_proceso},
+};
 
 const VERSION_PROTOCOLO: &str = "2025-06-18";
 const ESPERA_APERTURA: Duration = Duration::from_secs(25);
@@ -222,11 +225,8 @@ pub(crate) fn pasar_a_abierta(accion: &str, args: &Value) -> bool {
     let Some(conexion) = conectada() else {
         return false;
     };
-    #[cfg(windows)]
     if let Some(pid) = conexion.pid {
-        unsafe {
-            let _ = windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(pid);
-        }
+        ceder_frente(pid);
     }
     pedir(&conexion, accion, args, Duration::from_secs(15))
         .is_ok_and(|respuesta| respuesta["ok"] == true)

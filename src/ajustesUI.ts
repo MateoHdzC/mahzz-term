@@ -148,6 +148,18 @@ function filaActualizaciones(): HTMLElement {
   );
 }
 
+function filaLicencia(): HTMLElement {
+  return fila(
+    t("Acerca de MahzzTerm"),
+    boton(t("Ver licencia"), () => {
+      void invoke("abrir_externo", { destino: "https://github.com/MateoHdzC/mahzz-term/blob/main/NOTICE.md" }).catch((error) =>
+        avisar(String(error)),
+      );
+    }),
+    t("© 2026 MateoHdzC. Software libre con licencia GPL-3.0, sin garantía. Podés compartirlo respetando sus condiciones."),
+  );
+}
+
 async function copiarComandoMcp(): Promise<void> {
   const exe = await invoke<string | null>("ruta_ejecutable");
   if (!exe) return;
@@ -233,6 +245,7 @@ function seccionGeneral(): HTMLElement[] {
       interruptor("integracionWindows"),
       t("Suma «Abrir en MahzzTerm» al clic derecho de las carpetas y ofrece MahzzTerm en «Abrir con» para tus archivos. En Windows 11, el de las carpetas está en «Mostrar más opciones»."),
     ),
+    filaLicencia(),
   ];
 }
 

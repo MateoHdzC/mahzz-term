@@ -10,7 +10,7 @@ Command blocks, an agents panel, its own copilot and a file viewer, all in one w
   <a href="https://github.com/MateoHdzC/mahzz-term/releases"><img src="https://img.shields.io/github/downloads/MateoHdzC/mahzz-term/total?color=25b4c4" alt="Downloads"></a>
   <a href="https://github.com/MateoHdzC/mahzz-term/actions/workflows/ci.yml"><img src="https://github.com/MateoHdzC/mahzz-term/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4" alt="Windows 10 and 11">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/MateoHdzC/mahzz-term?color=17b885" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/MateoHdzC/mahzz-term?color=17b885" alt="GPL-3.0 license"></a>
 </p>
 
 <p align="center">
@@ -249,4 +249,6 @@ MahzzTerm doesn't send information to other systems except in these cases, and o
 
 ## 📄 License
 
-[MIT](LICENSE) © [MateoHdzC](https://github.com/MateoHdzC)
+[GPL-3.0](LICENSE) © [MateoHdzC](https://github.com/MateoHdzC)
+
+You can use, modify and share MahzzTerm. If you distribute your own version, it must stay under GPL-3.0 with its source code available and credit the author. The name and logo are not included. See [NOTICE.md](NOTICE.md). Versions up to 0.8.2 were released under MIT.

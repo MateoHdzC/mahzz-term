@@ -248,6 +248,10 @@ const INGLES: Record<string, string> = {
   "¿Sumamos MahzzTerm al Explorador de Windows?": "Add MahzzTerm to Windows File Explorer?",
   "Sí: «Abrir en MahzzTerm» en el clic derecho y MahzzTerm en «Abrir con»": "Yes: “Open in MahzzTerm” on right-click and MahzzTerm in “Open with”",
   "No, gracias": "No, thanks",
+  "Acerca de MahzzTerm": "About MahzzTerm",
+  "Ver licencia": "View license",
+  "© 2026 MateoHdzC. Software libre con licencia GPL-3.0, sin garantía. Podés compartirlo respetando sus condiciones.":
+    "© 2026 MateoHdzC. Free software under the GPL-3.0 license, with no warranty. You can share it under its terms.",
   "Buscar actualizaciones sola": "Check for updates automatically",
   "Al abrirse y cada 6 horas consulta GitHub. No manda datos tuyos.": "Checks GitHub on launch and every 6 hours. It sends no personal data.",
   "Podés cambiar todo esto después en Ajustes.": "You can change all of this later in Settings.",

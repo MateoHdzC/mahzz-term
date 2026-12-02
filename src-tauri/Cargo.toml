@@ -3,7 +3,7 @@ name = "mahzzterm"
 version = "0.8.2"
 description = "Terminal para Windows con bloques de comandos"
 edition = "2021"
-license = "MIT"
+license = "GPL-3.0-only"
 
 [lib]
 name = "mahzzterm_lib"

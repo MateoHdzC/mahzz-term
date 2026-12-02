@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sistema: [windows-latest, macos-latest]
+        sistema: [windows-latest, macos-15-intel]
     defaults:
       run:
         working-directory: src-tauri
@@ -65,7 +65,7 @@ jobs:
 
   app-mac:
     name: App de macOS
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 

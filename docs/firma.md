@@ -34,7 +34,7 @@ Sin las variables de SignPath, hace lo mismo pero sin firmar. Sirve para probar 
 ## 2. Pedir el alta en SignPath Foundation (vos)
 
 - Formulario: https://signpath.org/apply
-- Condiciones que ya cumple MahzzTerm: licencia MIT, código propio, mantenido, releases publicados, funciones descritas en la web, desinstalador, política de privacidad (en el README).
+- Condiciones que ya cumple MahzzTerm: licencia GPL-3.0 (aprobada por la OSI), código propio, mantenido, releases publicados, funciones descritas en la web, desinstalador, política de privacidad (en el README).
 - La integración con el Explorador ahora se pregunta en el primer uso y viene apagada, porque las condiciones prohíben cambios en el sistema sin avisar.
 - La revisión es a criterio de ellos y no dicen cuánto tarda.
 

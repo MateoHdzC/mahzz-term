@@ -3883,3 +3883,35 @@ textarea.dialogo__entrada {
     opacity: 0.45;
   }
 }
+
+.globo-ayuda {
+  position: fixed;
+  z-index: 1000;
+  max-width: 320px;
+  padding: 5px 9px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--texto);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  background: var(--fondo-elevado);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px #00000080;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--transicion);
+}
+
+.globo-ayuda--visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .globo-ayuda {
+    transition: none;
+  }
+}

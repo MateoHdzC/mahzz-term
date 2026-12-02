@@ -5,14 +5,23 @@ Todas las versiones de MahzzTerm. Las fechas usan el formato año-mes-día.
 ## [Sin publicar]
 
 ### Cambiado
-- **MahzzTerm pasa de MIT a GPL-3.0.** Quien distribuya una versión propia tiene que mantener el código disponible y dar crédito al autor. Los detalles están en `NOTICE.md`. Las versiones hasta la 0.8.2 conservan la licencia MIT.
 - Duplicar pestaña ya no ocupa un botón en la barra: está en el clic derecho de la pestaña, en la paleta y en su atajo.
 
 ### Agregado
-- Ajustes → General muestra el autor y la licencia.
 - **Mostrar en el Explorador.** El clic derecho de archivos y carpetas abre el Explorador de Windows (o Finder) con ese elemento seleccionado.
 - **La carpeta de trabajo en cada pestaña.** Debajo del nombre se ve la carpeta, o el servidor si hay una conexión SSH, para distinguir varios proyectos abiertos.
 - Todos los botones con ícono muestran para qué sirven al pasar el cursor, con el estilo de la app.
+
+## [0.8.3] - 2026-12-02
+
+### Cambiado
+- **MahzzTerm pasa de MIT a GPL-3.0.** Quien distribuya una versión propia tiene que mantener el código disponible y dar crédito al autor. Los detalles están en `NOTICE.md`. Las versiones hasta la 0.8.2 conservan la licencia MIT.
+
+### Agregado
+- Ajustes → General muestra el autor y la licencia.
+
+### Corregido
+- Corregido: la integración con Windows ya no altera cómo se ejecutan los archivos .bat y .cmd.
 
 ## [0.8.2] - 2026-12-02
 

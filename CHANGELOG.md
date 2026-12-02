@@ -4,11 +4,16 @@ Todas las versiones de MahzzTerm. Las fechas usan el formato año-mes-día.
 
 ## [Sin publicar]
 
+## [0.8.3] - 2026-12-02
+
 ### Cambiado
 - **MahzzTerm pasa de MIT a GPL-3.0.** Quien distribuya una versión propia tiene que mantener el código disponible y dar crédito al autor. Los detalles están en `NOTICE.md`. Las versiones hasta la 0.8.2 conservan la licencia MIT.
 
 ### Agregado
 - Ajustes → General muestra el autor y la licencia.
+
+### Corregido
+- Corregido: la integración con Windows ya no altera cómo se ejecutan los archivos .bat y .cmd.
 
 ## [0.8.2] - 2026-12-02
 

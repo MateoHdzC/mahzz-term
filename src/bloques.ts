@@ -2,6 +2,7 @@ import { t } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { abrirMenu, avisar, type OpcionMenu } from "./dialogos";
 import { abrirEnlace, decorarEnlaces } from "./enlaces";
+import { conPrincipal } from "./sistema";
 
 export interface DatosBloque {
   id: number;
@@ -111,7 +112,7 @@ export class ListaBloques {
   }
 
   private alPresionarTecla(evento: KeyboardEvent): void {
-    const copiar = evento.ctrlKey && !evento.shiftKey && evento.key.toLowerCase() === "c";
+    const copiar = conPrincipal(evento) && !evento.shiftKey && evento.key.toLowerCase() === "c";
     if (copiar && this.haySeleccionDeTexto()) {
       evento.preventDefault();
       void navigator.clipboard.writeText(window.getSelection()?.toString() ?? "");
@@ -182,7 +183,7 @@ export class ListaBloques {
 
     elemento.addEventListener("click", (evento) => {
       const enlace = (evento.target as HTMLElement).closest(".enlace");
-      if (enlace && evento.ctrlKey) {
+      if (enlace && conPrincipal(evento)) {
         void abrirEnlace(enlace.textContent ?? "", datos.carpeta, (comando) => {
           window.dispatchEvent(new CustomEvent("mahzz:poner-comando", { detail: comando }));
         });

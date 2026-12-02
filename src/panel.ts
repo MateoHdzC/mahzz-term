@@ -15,7 +15,7 @@ import { ajustes } from "./ajustes";
 import { confirmar } from "./dialogos";
 import { t } from "./i18n";
 import { temaTerminal } from "./temas";
-import { esMac } from "./sistema";
+import { conPrincipal, entreComillas, esMac } from "./sistema";
 
 const LINEAS_ILIMITADAS = 1_000_000;
 const MAXIMO_REINTENTOS = 5;
@@ -352,13 +352,14 @@ export class Panel {
         }
         return false;
       }
-      if (evento.type !== "keydown" || !evento.ctrlKey || evento.shiftKey || evento.altKey) {
+      if (evento.type !== "keydown" || !conPrincipal(evento) || evento.shiftKey || evento.altKey) {
         return true;
       }
       const tecla = evento.key.toLowerCase();
       if (tecla === "c" && this.terminal.hasSelection()) {
         void navigator.clipboard.writeText(this.terminal.getSelection());
         this.terminal.clearSelection();
+        if (esMac) evento.preventDefault();
         return false;
       }
       return tecla !== "v";
@@ -614,7 +615,7 @@ export class Panel {
       this.terminal.focus();
       return;
     }
-    this.editor.insertar(`${conEspacios ? `'${ruta.replaceAll("'", "''")}'` : ruta} `);
+    this.editor.insertar(`${conEspacios ? entreComillas(ruta) : ruta} `);
     this.editor.enfocar();
   }
 
@@ -641,8 +642,7 @@ export class Panel {
   private async elegirCarpeta(): Promise<void> {
     if (this.remoto) return;
     const ruta = await invoke<string | null>("elegir_carpeta", { inicial: this.carpeta });
-    if (ruta && esMac) this.enviar(`cd -- '${ruta.replaceAll("'", "'\\''")}'`);
-    else if (ruta) this.enviar(`Set-Location -LiteralPath '${ruta.replaceAll("'", "''")}'`);
+    if (ruta) this.enviar(`${esMac ? "cd --" : "Set-Location -LiteralPath"} ${entreComillas(ruta)}`);
     this.enfocar();
   }
 

@@ -185,7 +185,7 @@ async function atender(api: ApiControl, accion: string, args: Record<string, unk
       if (!panel.ocupado && !soloCorte) {
         throw new Error("No hay ningún programa corriendo en ese panel. Para correr un comando usá ejecutar.");
       }
-      if (!panel.escribirCrudo(datos)) throw new Error("El panel no tiene PowerShell abierto");
+      if (!panel.escribirCrudo(datos)) throw new Error("El panel no tiene un shell abierto");
       await esperar(400);
       return { panel: panel.id, enviado: true, pantalla: recortar(panel.textoPantalla(60), MAXIMO_SALIDA) };
     }

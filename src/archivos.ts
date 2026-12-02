@@ -2,7 +2,7 @@ import { t } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { abrirMenu, avisar, confirmar, pedirDatos, type OpcionMenu } from "./dialogos";
 import type { Panel } from "./panel";
-import { esMac, SEPARADOR } from "./sistema";
+import { conCopia, esMac, SEPARADOR } from "./sistema";
 
 interface EntradaArchivo {
   nombre: string;
@@ -456,7 +456,7 @@ export class PanelArchivos {
       const conCtrl = evento.ctrlKey || evento.metaKey;
       let usada = true;
       if (evento.key === "F2" && ruta) this.renombrar(ruta);
-      else if (evento.key === "Delete" && ruta) void this.borrar(ruta);
+      else if ((evento.key === "Delete" || (esMac && evento.metaKey && evento.key === "Backspace")) && ruta) void this.borrar(ruta);
       else if (conCtrl && tecla === "c" && ruta) this.copiarAlPortapapeles(ruta, false);
       else if (conCtrl && tecla === "x" && ruta) this.copiarAlPortapapeles(ruta, true);
       else if (conCtrl && tecla === "v") void this.pegar();
@@ -495,7 +495,7 @@ export class PanelArchivos {
     this.arbol.addEventListener("dragover", (evento) => {
       if (!esNuestro(evento)) return;
       evento.preventDefault();
-      if (evento.dataTransfer) evento.dataTransfer.dropEffect = evento.ctrlKey ? "copy" : "move";
+      if (evento.dataTransfer) evento.dataTransfer.dropEffect = conCopia(evento) ? "copy" : "move";
       const destino = destinoDe(evento);
       limpiar();
       if (destino?.fila) destino.fila.classList.add("archivos__fila--destino");
@@ -510,7 +510,7 @@ export class PanelArchivos {
       const destino = destinoDe(evento);
       if (!ruta || !destino) return;
       evento.preventDefault();
-      void this.mover([ruta], destino.carpeta, evento.ctrlKey);
+      void this.mover([ruta], destino.carpeta, conCopia(evento));
     });
     this.arbol.addEventListener("dragend", limpiar);
 

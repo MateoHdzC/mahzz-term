@@ -1,3 +1,5 @@
+import { teclasMac, textoMac } from "./sistema";
+
 export type Idioma = "auto" | "es" | "en";
 
 const CLAVE_IDIOMA = "mahzz-idioma";
@@ -509,7 +511,7 @@ export function idiomaWeb(): "es" | "en" {
 }
 
 export function t(texto: string, ...valores: (string | number)[]): string {
-  const base = enIngles ? (INGLES[texto] ?? texto) : texto;
+  const base = textoMac(texto, enIngles) ?? teclasMac(enIngles ? (INGLES[texto] ?? texto) : texto);
   return base.replace(/\{(\d+)\}/g, (marca, indice: string) => String(valores[Number(indice)] ?? marca));
 }
 

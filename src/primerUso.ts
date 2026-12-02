@@ -2,6 +2,7 @@ import { ajustes, cambiarAjustes, type Ajustes } from "./ajustes";
 import { FUENTES } from "./ajustesUI";
 import { t } from "./i18n";
 import { listaTemas } from "./temas";
+import { esMac } from "./sistema";
 
 interface Paso {
   titulo: string;
@@ -30,7 +31,9 @@ export function mostrarPrimerUso(alTerminar: () => void): void {
       valor: () => ajustes().tema,
       elegir: (tema) => ({ tema }),
     },
-    {
+  ];
+  if (!esMac) {
+    pasos.push({
       titulo: t("¿Sumamos MahzzTerm al Explorador de Windows?"),
       opciones: [
         ["si", t("Sí: «Abrir en MahzzTerm» en el clic derecho y MahzzTerm en «Abrir con»")],
@@ -38,8 +41,8 @@ export function mostrarPrimerUso(alTerminar: () => void): void {
       ],
       valor: () => (ajustes().integracionWindows ? "si" : "no"),
       elegir: (valor) => ({ integracionWindows: valor === "si" }),
-    },
-  ];
+    });
+  }
 
   const dialogo = document.createElement("dialog");
   dialogo.className = "dialogo primer-uso";

@@ -67,6 +67,8 @@ pub fn iniciar() {
         .manage(registros::Registros::default())
         .manage(integracion::PedidoInicial(Mutex::new(pedido)))
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            sistema::menu::preparar_menu(app)?;
             if let Some(ventana) = app.get_webview_window("main") {
                 ventanas::preparar_webview(&ventana)?;
             }

@@ -37,6 +37,7 @@ import type { MotorAutocompletado } from "./autocompletado";
 import type { VerificadorComandos } from "./comandos";
 import { comandosRecorribles, sugerenciaFantasma } from "./historial";
 import { tokenizar } from "./sintaxis";
+import { conPrincipal } from "./sistema";
 
 export interface EventosEditor {
   alEjecutar(comando: string): boolean;
@@ -170,7 +171,7 @@ export class EditorComandos {
           history(),
           drawSelection({ cursorBlinkRate: 1100 }),
           EditorState.allowMultipleSelections.of(true),
-          EditorView.clickAddsSelectionRange.of((evento) => evento.ctrlKey || evento.altKey),
+          EditorView.clickAddsSelectionRange.of((evento) => conPrincipal(evento) || evento.altKey),
           rectangularSelection(),
           closeBrackets(),
           autocompletion({

@@ -20,6 +20,14 @@ const IDENTIDAD: &str = "Eres Mahzz-AI, el asistente de programación creado por
 No eres ChatGPT. Hablas en español neutro, claro y directo. Eres experto en PowerShell, Windows, terminal, Python, C#, \
 JavaScript y Git. Cuando muestres comandos, ponlos en bloques de código con el lenguaje indicado.";
 
+fn identidad() -> String {
+    if cfg!(windows) {
+        IDENTIDAD.to_string()
+    } else {
+        IDENTIDAD.replace("PowerShell, Windows", "zsh, macOS")
+    }
+}
+
 static TURNO: AtomicU64 = AtomicU64::new(0);
 const MODELO_PUBLICO: &str = "dkdidmateo/mahzz";
 static CANCELAR_DESCARGA: AtomicBool = AtomicBool::new(false);
@@ -345,7 +353,7 @@ fn chat_api(
     turno: u64,
 ) -> Result<(), String> {
     let mut todos = Vec::with_capacity(mensajes.len() + 1);
-    todos.push(json!({ "role": "system", "content": IDENTIDAD }));
+    todos.push(json!({ "role": "system", "content": identidad() }));
     todos.extend(mensajes);
     let cuerpo = json!({ "model": config.modelo, "messages": todos, "stream": true });
 

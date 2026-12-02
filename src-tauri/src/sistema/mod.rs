@@ -13,6 +13,8 @@ mod propio;
 
 #[cfg(windows)]
 pub mod accesos;
+#[cfg(target_os = "macos")]
+pub mod menu;
 #[cfg(windows)]
 pub mod registro;
 

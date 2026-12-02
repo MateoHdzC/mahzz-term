@@ -10,7 +10,7 @@ Bloques de comandos, panel de agentes, copiloto propio y visor de archivos, todo
   <a href="https://github.com/MateoHdzC/mahzz-term/releases"><img src="https://img.shields.io/github/downloads/MateoHdzC/mahzz-term/total?label=descargas&color=25b4c4" alt="Descargas"></a>
   <a href="https://github.com/MateoHdzC/mahzz-term/actions/workflows/ci.yml"><img src="https://github.com/MateoHdzC/mahzz-term/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4" alt="Windows 10 y 11">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/MateoHdzC/mahzz-term?label=licencia&color=17b885" alt="Licencia MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/MateoHdzC/mahzz-term?label=licencia&color=17b885" alt="Licencia GPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -249,4 +249,6 @@ MahzzTerm no manda información a otros sistemas salvo en estos casos, y solo lo
 
 ## 📄 Licencia
 
-[MIT](LICENSE) © [MateoHdzC](https://github.com/MateoHdzC)
+[GPL-3.0](LICENSE) © [MateoHdzC](https://github.com/MateoHdzC)
+
+Podés usar, modificar y compartir MahzzTerm. Si distribuís tu propia versión, tiene que seguir bajo GPL-3.0, con su código disponible y dando crédito al autor. El nombre y el logo no están incluidos. Los detalles están en [NOTICE.md](NOTICE.md). Las versiones hasta la 0.8.2 salieron con licencia MIT.

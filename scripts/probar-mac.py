@@ -53,7 +53,7 @@ subprocess.run(["screencapture", "-x", "captura-mac.png"], check=False)
 
 if "resultado-42-ñandú" not in suma:
     fallar("el bloque no trajo la salida del comando")
-if "7" not in error.replace('"id": 7', ""):
+if '"codigo": 7' not in error:
     fallar("el bloque no trajo el código de salida")
 if "/usr/local" not in pestanas:
     fallar("no se actualizó la carpeta del panel")

@@ -47,22 +47,22 @@ if [[ -o interactive ]]; then
   }
 
   __mahzz_precmd() {
-    local codigo=$? firma
+    local codigo=$? firma marcas
     unsetopt PROMPT_SP PROMPT_CR
     if [[ -z $__mahzz_listo ]]; then
       typeset -g __mahzz_listo=1
       zle -N accept-line __mahzz_aceptar
     fi
-    __mahzz_marca "D;$codigo"
-    printf '\033[2J\033[3J\033[H'
+    marcas="$(__mahzz_marca "D;$codigo")"$'\033[2J\033[3J\033[H'
     firma="${#aliases}|${#functions}|$PATH"
     if [[ $firma != $__mahzz_firma ]]; then
       typeset -g __mahzz_firma=$firma
-      __mahzz_marca "L;$(__mahzz_b64 "${(F)${(k)aliases}}"$'\n'"${(F)${(k)functions}}")"
-      __mahzz_marca "P;$(__mahzz_b64 "$PATH")"
+      marcas+=$(__mahzz_marca "L;$(__mahzz_b64 "${(F)${(k)aliases}}"$'\n'"${(F)${(k)functions}}")")
+      marcas+=$(__mahzz_marca "P;$(__mahzz_b64 "$PATH")")
     fi
-    __mahzz_marca "W;$(__mahzz_b64 "$PWD")"
-    __mahzz_marca "A;$(__mahzz_b64 "$(__mahzz_rama)")"
+    marcas+=$(__mahzz_marca "W;$(__mahzz_b64 "$PWD")")
+    marcas+=$(__mahzz_marca "A;$(__mahzz_b64 "$(__mahzz_rama)")")
+    print -rn -- "$marcas"
   }
 
   typeset -g __mahzz_remoto="exec sh -c 'command -v bash >/dev/null 2>&1 && command -v base64 >/dev/null 2>&1 && f=\$(mktemp) && printf %s __MAHZZ_REMOTO__ | base64 -d > \$f && MAHZZ_RC=\$f exec bash --rcfile \$f -i; exec \${SHELL:-sh} -l'"

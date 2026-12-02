@@ -641,7 +641,8 @@ export class Panel {
   private async elegirCarpeta(): Promise<void> {
     if (this.remoto) return;
     const ruta = await invoke<string | null>("elegir_carpeta", { inicial: this.carpeta });
-    if (ruta) this.enviar(`Set-Location -LiteralPath '${ruta.replaceAll("'", "''")}'`);
+    if (ruta && esMac) this.enviar(`cd -- '${ruta.replaceAll("'", "'\\''")}'`);
+    else if (ruta) this.enviar(`Set-Location -LiteralPath '${ruta.replaceAll("'", "''")}'`);
     this.enfocar();
   }
 

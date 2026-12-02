@@ -95,7 +95,7 @@ async function ejecutar(api: ApiControl, args: Record<string, unknown>) {
   }
   const fin = panel.esperarFinComando();
   if (!panel.ejecutarComando(comando)) {
-    throw new Error("El panel no aceptó el comando: puede estar arrancando o sin PowerShell. Probá de nuevo en un momento.");
+    throw new Error("El panel no aceptó el comando: puede estar arrancando o sin shell. Probá de nuevo en un momento.");
   }
   if (args.esperar === false) return { panel: panel.id, enviado: true };
 

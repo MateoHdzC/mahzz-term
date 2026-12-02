@@ -68,6 +68,19 @@ pub fn abrir(destino: &str) -> Result<(), String> {
     }
 }
 
+pub fn mostrar_en_carpeta(ruta: &Path) -> Result<(), String> {
+    let abierto = Command::new("/usr/bin/open")
+        .arg("-R")
+        .arg(ruta)
+        .status()
+        .is_ok_and(|estado| estado.success());
+    if abierto {
+        Ok(())
+    } else {
+        Err("No se pudo abrir Finder".to_string())
+    }
+}
+
 fn clave_del_llavero() -> Result<[u8; 32], String> {
     let mut guardada = CLAVE.lock().map_err(|error| error.to_string())?;
     if let Some(clave) = *guardada {

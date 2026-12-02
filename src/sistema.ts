@@ -43,6 +43,7 @@ const TEXTOS_MAC: Record<string, [string, string]> = {
     "You can restore it from the Trash.",
   ],
   "Abrir con Windows": ["Abrir con la app predeterminada", "Open with the default app"],
+  "Mostrar en el Explorador": ["Mostrar en Finder", "Show in Finder"],
   "Abrir con el programa de Windows": ["Abrir con la app predeterminada", "Open with the default app"],
   "No se pudo abrir PowerShell: {0}": ["No se pudo abrir zsh: {0}", "Could not open zsh: {0}"],
   "Mandar a la papelera (Supr)": ["Mandar a la Papelera (⌘⌫)", "Move to Trash (⌘⌫)"],

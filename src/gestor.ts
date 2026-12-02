@@ -110,9 +110,6 @@ export class GestorPestanas {
     iniciarRegistro();
     if (this.ventana.label === "main") this.prepararControl();
     elemento("nueva-pestana").addEventListener("click", () => void this.nuevaPestana());
-    elemento("duplicar-pestana").addEventListener("click", () => {
-      if (this.activa) void this.duplicarPestana(this.activa);
-    });
     elemento("alternar-archivos").addEventListener("click", () => this.archivos.alternar());
     elemento("alternar-cambios").addEventListener("click", () => this.cambios.alternar());
     elemento("alternar-mahzz").addEventListener("click", () => this.copiloto.alternar());
@@ -178,12 +175,11 @@ export class GestorPestanas {
     const posicion = ajustes().posicionPestanas;
     const lateral = elemento("lateral-pestanas");
     const nueva = elemento("nueva-pestana");
-    const duplicar = elemento("duplicar-pestana");
     const vertical = posicion === "izquierda" || posicion === "derecha";
     if (vertical) {
-      if (this.barra.parentElement !== lateral) lateral.append(this.barra, nueva, duplicar);
+      if (this.barra.parentElement !== lateral) lateral.append(this.barra, nueva);
     } else if (this.barra.parentElement === lateral) {
-      elemento("alternar-cambios").after(this.barra, nueva, duplicar);
+      elemento("alternar-cambios").after(this.barra, nueva);
     }
     lateral.hidden = !vertical;
     lateral.classList.toggle("lateral-pestanas--derecha", posicion === "derecha");
@@ -464,14 +460,24 @@ export class GestorPestanas {
 
     const punto = document.createElement("span");
     punto.className = "pestana__punto";
+    const textos = document.createElement("span");
+    textos.className = "pestana__textos";
     const titulo = document.createElement("span");
     titulo.className = "pestana__titulo";
+    const carpeta = document.createElement("span");
+    carpeta.className = "pestana__carpeta";
+    const padre = document.createElement("span");
+    padre.className = "pestana__padre";
+    const nombre = document.createElement("span");
+    nombre.className = "pestana__nombre";
+    carpeta.append(padre, nombre);
+    textos.append(titulo, carpeta);
     const cerrar = document.createElement("button");
     cerrar.type = "button";
     cerrar.className = "pestana__cerrar";
     cerrar.setAttribute("aria-label", t("Cerrar pestaña"));
     cerrar.innerHTML = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" /></svg>';
-    raiz.append(punto, titulo, cerrar);
+    raiz.append(punto, textos, cerrar);
 
     cerrar.addEventListener("pointerdown", (evento) => evento.stopPropagation());
     cerrar.addEventListener("click", () => void this.cerrarPestana(pestana));
@@ -493,7 +499,14 @@ export class GestorPestanas {
     const activa = pestana === this.activa;
     raiz.classList.toggle("pestana--activa", activa);
     raiz.setAttribute("aria-selected", String(activa));
-    raiz.title = pestana.activo.carpeta ?? pestana.titulo;
+    const { hostRemoto, carpeta } = pestana.activo;
+    const lugar = hostRemoto ?? carpeta;
+    const pista = lugar ? `${pestana.titulo}\n${lugar}` : pestana.titulo;
+    if (raiz.dataset.pista !== pista) {
+      raiz.dataset.pista = pista;
+      raiz.title = pista;
+    }
+    this.pintarCarpeta(raiz, hostRemoto, carpeta);
     raiz.style.setProperty("--color-pestana", pestana.color ?? "var(--acento)");
     if (activa) this.aplicarColorActiva(pestana.color);
     const titulo = raiz.querySelector(".pestana__titulo");
@@ -503,6 +516,18 @@ export class GestorPestanas {
       this.cambios.sincronizar();
     }
     this.programarGuardadoSesion();
+  }
+
+  private pintarCarpeta(raiz: HTMLElement, host: string | null, carpeta: string | null): void {
+    const linea = raiz.querySelector<HTMLElement>(".pestana__carpeta");
+    const padre = raiz.querySelector(".pestana__padre");
+    const nombre = raiz.querySelector(".pestana__nombre");
+    if (!linea || !padre || !nombre) return;
+    const partes = carpeta?.split(SEPARADOR).filter(Boolean) ?? [];
+    const ultima = partes.at(-1) ?? carpeta ?? "";
+    padre.textContent = !host && partes.length > 1 ? (partes.at(-2) ?? "") : "";
+    nombre.textContent = host ?? (padre.textContent ? `${SEPARADOR}${ultima}` : ultima);
+    linea.hidden = !nombre.textContent;
   }
 
   private aplicarColorActiva(color: string | null): void {

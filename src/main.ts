@@ -16,6 +16,7 @@ import { t, traducirPagina } from "./i18n";
 import type { DatosPestana } from "./pestana";
 import { mostrarPrimerUso } from "./primerUso";
 import { esMac } from "./sistema";
+import { iniciarTooltips } from "./tooltips";
 import { iniciarActualizaciones } from "./actualizaciones";
 import { aplicarLogo } from "./logos";
 import { aplicarTema, cargarTemas } from "./temas";
@@ -125,6 +126,7 @@ async function iniciar(): Promise<void> {
     aplicarLogo();
     definirAtajos(ajustes().atajos);
     traducirPagina();
+    iniciarTooltips();
 
     await Promise.all([
       document.fonts.load('400 14px "JetBrains Mono"'),

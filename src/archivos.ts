@@ -423,6 +423,7 @@ export class PanelArchivos {
     if (!entrada.directorio) opciones.push({ texto: t("Abrir en el visor"), accion: () => this.api.abrirArchivo(entrada.ruta) });
     opciones.push(
       { texto: t("Abrir con Windows"), accion: () => void invoke("abrir_externo", { destino: entrada.ruta }).catch((error) => avisar(String(error))) },
+      { texto: t("Mostrar en el Explorador"), accion: () => void invoke("mostrar_en_explorador", { ruta: entrada.ruta }).catch((error) => avisar(String(error))) },
       { texto: t("Enviar ruta a la terminal"), accion: () => void this.enviarRuta(entrada.ruta) },
       { texto: t("Nuevo archivo"), accion: () => void this.crear(false) },
       { texto: t("Nueva carpeta"), accion: () => void this.crear(true) },

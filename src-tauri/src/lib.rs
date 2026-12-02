@@ -122,6 +122,7 @@ pub fn iniciar() {
             explorador::leer_binario,
             documentos::documento_a_pdf,
             explorador::leer_texto,
+            explorador::mostrar_en_explorador,
             explorador::mover_rutas,
             explorador::renombrar_ruta,
             entorno::carpeta_usuario,

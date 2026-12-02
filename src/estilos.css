@@ -11,7 +11,7 @@
   --fuente-mono: "JetBrains Mono", Consolas, monospace;
   --tamano-mono: 14px;
   --peligro: #e5484d;
-  --alto-barra: 40px;
+  --alto-barra: 46px;
   --radio-ventana: 14px;
   --transicion: 100ms ease-out;
   --ansi-0: #1a1820;
@@ -348,7 +348,7 @@ html.mac .controles {
   flex: 0 1 auto;
   gap: 2px;
   min-width: 0;
-  height: 33px;
+  height: 39px;
   overflow: hidden;
 }
 
@@ -361,7 +361,7 @@ html.mac .controles {
   gap: 8px;
   width: 190px;
   min-width: 96px;
-  height: 33px;
+  height: 39px;
   padding: 0 6px 0 12px;
   color: var(--texto-suave);
   border: 1px solid transparent;
@@ -420,8 +420,38 @@ html.mac .controles {
   border-radius: 50%;
 }
 
-.pestana__titulo {
+.pestana__textos {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.pestana__carpeta {
+  display: flex;
+  min-width: 0;
+  color: var(--texto-suave);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.pestana__padre {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pestana__nombre {
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pestana__titulo {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -429,9 +459,10 @@ html.mac .controles {
 }
 
 .pestana__entrada {
-  flex: 1;
+  flex: none;
+  width: 100%;
   min-width: 0;
-  height: 22px;
+  height: 20px;
   padding: 0 4px;
   color: var(--texto);
   font: inherit;
@@ -2705,7 +2736,7 @@ textarea.dialogo__entrada {
   flex: none;
   width: 100%;
   min-width: 0;
-  height: 32px;
+  height: 42px;
   border: 1px solid transparent;
   border-radius: 7px;
 }
@@ -3890,4 +3921,29 @@ textarea.dialogo__entrada {
   50% {
     opacity: 0.45;
   }
+}
+
+.tooltip {
+  position: fixed;
+  inset: auto;
+  z-index: 1000;
+  max-width: min(420px, calc(100vw - 12px));
+  margin: 0;
+  padding: 5px 9px;
+  overflow-wrap: anywhere;
+  color: var(--texto);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-line;
+  background: var(--fondo-elevado);
+  border: 1px solid var(--borde);
+  border-radius: 7px;
+  box-shadow: 0 6px 20px #00000080;
+  opacity: 0;
+  transition: opacity var(--transicion);
+  pointer-events: none;
+}
+
+.tooltip--visible {
+  opacity: 1;
 }

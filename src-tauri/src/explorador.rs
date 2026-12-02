@@ -7,7 +7,7 @@ use std::{
 use serde_json::{json, Value};
 use tauri::{async_runtime::spawn_blocking, ipc::Response};
 
-use crate::sistema::{dentro_de, enviar_a_papelera};
+use crate::sistema::{dentro_de, enviar_a_papelera, mostrar_en_carpeta};
 
 const MAXIMO_TEXTO: u64 = 8 * 1024 * 1024;
 const MAXIMO_BINARIO: u64 = 200 * 1024 * 1024;
@@ -244,6 +244,22 @@ pub async fn mover_rutas(
             hechos.push((ruta, nueva.to_string_lossy().into_owned()));
         }
         Ok(hechos)
+    })
+    .await
+    .map_err(texto_error)?
+}
+
+#[tauri::command]
+pub async fn mostrar_en_explorador(ruta: String) -> Result<(), String> {
+    spawn_blocking(move || {
+        let ruta = Path::new(&ruta);
+        if !ruta.is_absolute() {
+            return Err("Ruta inválida".to_string());
+        }
+        if ruta.symlink_metadata().is_err() {
+            return Err("El archivo ya no existe".to_string());
+        }
+        mostrar_en_carpeta(ruta)
     })
     .await
     .map_err(texto_error)?

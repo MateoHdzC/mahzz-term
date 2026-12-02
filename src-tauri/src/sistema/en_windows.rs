@@ -85,6 +85,16 @@ pub fn abrir(destino: &str) -> Result<(), String> {
     }
 }
 
+pub fn mostrar_en_carpeta(ruta: &Path) -> Result<(), String> {
+    let carpeta = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+    let destino = ruta.to_string_lossy().replace('/', "\\");
+    Command::new(Path::new(&carpeta).join("explorer.exe"))
+        .raw_arg(format!("/select,\"{destino}\""))
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| format!("No se pudo abrir el Explorador: {error}"))
+}
+
 pub fn cifrar(datos: &[u8], proteger: bool) -> Result<Vec<u8>, String> {
     let entrada = CRYPT_INTEGER_BLOB {
         cbData: datos.len() as u32,

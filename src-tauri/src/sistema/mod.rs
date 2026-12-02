@@ -22,7 +22,7 @@ pub mod registro;
 pub use propio::preparar_entorno;
 pub use propio::{
     abrir, ceder_frente, cifrar, enviar_a_papelera, es_ejecutable, linea_de_comandos,
-    listar_procesos, ruta_nativa, separar_proceso,
+    listar_procesos, mostrar_en_carpeta, ruta_nativa, separar_proceso,
 };
 
 pub struct Proceso {

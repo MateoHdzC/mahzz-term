@@ -7,6 +7,7 @@ import { carpetasRecientes, entradasHistorial, pareceSecreto } from "./historial
 import type { Panel } from "./panel";
 import { listarSecretos, revelarSecreto } from "./secretos";
 import { abrirSelector, type ItemSelector } from "./selector";
+import { SEPARADOR } from "./sistema";
 
 export interface ComandoGuardado {
   id: string;
@@ -172,7 +173,7 @@ export function abrirHistorial(api: ApiPaleta): void {
     const entrada = entradas[i];
     if (vistos.has(entrada.comando)) continue;
     vistos.add(entrada.comando);
-    const carpeta = entrada.carpeta?.split("\\").filter(Boolean).at(-1);
+    const carpeta = entrada.carpeta?.split(SEPARADOR).filter(Boolean).at(-1);
     items.push({
       id: String(i),
       titulo: entrada.comando,

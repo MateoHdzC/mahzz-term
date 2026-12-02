@@ -1,21 +1,14 @@
-use std::{fs, path::Path, slice};
+use std::{fs, path::Path};
 
 use serde_json::{json, Value};
 use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_notification::NotificationExt;
-use windows::{
-    core::{w, HSTRING, PCWSTR},
-    Win32::{
-        Foundation::{LocalFree, HLOCAL},
-        Security::Cryptography::{
-            CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
-        },
-        UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL},
-    },
-};
 
-use crate::datos::{carpeta_datos, escribir_bytes_seguro, escribir_seguro};
+use crate::{
+    datos::{carpeta_datos, escribir_bytes_seguro, escribir_seguro},
+    sistema::{self, cifrar},
+};
 
 #[tauri::command]
 pub fn leer_config(app: AppHandle) -> Result<Value, String> {
@@ -90,41 +83,6 @@ pub fn guardar_sesion(app: AppHandle, sesion: Value) -> Result<(), String> {
     let ruta = carpeta_datos(&app)?.join("sesion.json");
     escribir_seguro(&ruta, &sesion.to_string())?;
     crate::sesiones::guardar_en_historial(&app, &sesion)
-}
-
-pub(crate) fn cifrar(datos: &[u8], proteger: bool) -> Result<Vec<u8>, String> {
-    let entrada = CRYPT_INTEGER_BLOB {
-        cbData: datos.len() as u32,
-        pbData: datos.as_ptr() as *mut u8,
-    };
-    let mut salida = CRYPT_INTEGER_BLOB::default();
-    unsafe {
-        if proteger {
-            CryptProtectData(
-                &entrada,
-                PCWSTR::null(),
-                None,
-                None,
-                None,
-                CRYPTPROTECT_UI_FORBIDDEN,
-                &mut salida,
-            )
-        } else {
-            CryptUnprotectData(
-                &entrada,
-                None,
-                None,
-                None,
-                None,
-                CRYPTPROTECT_UI_FORBIDDEN,
-                &mut salida,
-            )
-        }
-        .map_err(|error| error.to_string())?;
-        let resultado = slice::from_raw_parts(salida.pbData, salida.cbData as usize).to_vec();
-        let _ = LocalFree(Some(HLOCAL(salida.pbData as *mut _)));
-        Ok(resultado)
-    }
 }
 
 fn leer_baul(app: &AppHandle) -> Result<Vec<Value>, String> {
@@ -228,7 +186,9 @@ fn validar_destino(destino: &str) -> Result<(), String> {
         .and_then(|valor| valor.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
-    if ruta.is_file() && EXTENSIONES_EJECUTABLES.contains(&extension.as_str()) {
+    if (ruta.is_file() && EXTENSIONES_EJECUTABLES.contains(&extension.as_str()))
+        || sistema::es_ejecutable(ruta)
+    {
         return Err(
             "Por seguridad, MahzzTerm no abre programas ni scripts con un clic".to_string(),
         );
@@ -239,21 +199,7 @@ fn validar_destino(destino: &str) -> Result<(), String> {
 #[tauri::command]
 pub fn abrir_externo(destino: String) -> Result<(), String> {
     validar_destino(&destino)?;
-    let resultado = unsafe {
-        ShellExecuteW(
-            None,
-            w!("open"),
-            &HSTRING::from(destino),
-            None,
-            None,
-            SW_SHOWNORMAL,
-        )
-    };
-    if resultado.0 as isize > 32 {
-        Ok(())
-    } else {
-        Err("Windows no pudo abrirlo".to_string())
-    }
+    sistema::abrir(&destino)
 }
 
 #[tauri::command]

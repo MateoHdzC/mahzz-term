@@ -3,6 +3,7 @@ import type { Completion, CompletionResult } from "@codemirror/autocomplete";
 import { invoke } from "@tauri-apps/api/core";
 import type { VerificadorComandos } from "./comandos";
 import { entradasHistorial } from "./historial";
+import { esMac, SEPARADOR } from "./sistema";
 
 type Generador = "ramas" | "remotos" | "scripts" | "rutas" | "hosts";
 
@@ -218,15 +219,15 @@ export class MotorAutocompletado {
     const options: Completion[] = lista.map(({ nombre, directorio }) => {
       const completa = `${base}${nombre}`;
       const conEspacios = /\s/.test(completa);
-      const escapada = completa.replaceAll("'", "''");
+      const escapada = completa.replaceAll("'", esMac ? "'\\''" : "''");
       const aplicar = directorio
-        ? `${conEspacios ? "'" : ""}${conEspacios ? escapada : completa}\\`
+        ? `${conEspacios ? "'" : ""}${conEspacios ? escapada : completa}${SEPARADOR}`
         : conEspacios
           ? `'${escapada}' `
           : `${completa} `;
       return {
         label: completa,
-        displayLabel: directorio ? `${nombre}\\` : nombre,
+        displayLabel: directorio ? `${nombre}${SEPARADOR}` : nombre,
         detail: directorio ? t("Carpeta") : t("Archivo"),
         type: directorio ? "namespace" : "text",
         apply: aplicar,

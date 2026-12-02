@@ -5,6 +5,7 @@ import { t } from "./i18n";
 import { formatoFecha } from "./paleta";
 import type { DatosNodo, DatosPestana } from "./pestana";
 import { abrirSelector, type ItemSelector } from "./selector";
+import { SEPARADOR } from "./sistema";
 
 export interface SesionGuardada {
   id: string;
@@ -36,7 +37,7 @@ function programasDe(nodo: DatosNodo, destino: string[]): string[] {
 }
 
 function nombreCarpeta(carpeta: string): string {
-  return carpeta.split("\\").filter(Boolean).at(-1) ?? carpeta;
+  return carpeta.split(SEPARADOR).filter(Boolean).at(-1) ?? carpeta;
 }
 
 function firma(sesion: SesionGuardada): string {

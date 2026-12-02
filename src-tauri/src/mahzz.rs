@@ -11,8 +11,8 @@ use serde_json::{json, Value};
 use tauri::{async_runtime::spawn_blocking, ipc::Channel, AppHandle};
 
 use crate::{
-    ajustes::cifrar,
     datos::{carpeta_datos, escribir_bytes_seguro},
+    sistema::cifrar,
 };
 
 const URL: &str = "http://127.0.0.1:11434";
@@ -122,10 +122,16 @@ fn ollama_prendido() -> bool {
         .is_ok()
 }
 
-fn prender_ollama() -> bool {
-    if ollama_prendido() {
-        return true;
-    }
+#[cfg(not(windows))]
+fn abrir_ollama() -> bool {
+    std::process::Command::new("/usr/bin/open")
+        .args(["-g", "-a", "Ollama"])
+        .status()
+        .is_ok_and(|estado| estado.success())
+}
+
+#[cfg(windows)]
+fn abrir_ollama() -> bool {
     let Some(local) = std::env::var_os("LOCALAPPDATA") else {
         return false;
     };
@@ -133,7 +139,14 @@ fn prender_ollama() -> bool {
         .join("Programs")
         .join("Ollama")
         .join("ollama app.exe");
-    if std::process::Command::new(programa).spawn().is_err() {
+    std::process::Command::new(programa).spawn().is_ok()
+}
+
+fn prender_ollama() -> bool {
+    if ollama_prendido() {
+        return true;
+    }
+    if !abrir_ollama() {
         return false;
     }
     for _ in 0..20 {

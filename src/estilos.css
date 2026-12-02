@@ -322,6 +322,14 @@ button {
   user-select: none;
 }
 
+html.mac .barra {
+  padding-left: 82px;
+}
+
+html.mac .controles {
+  display: none;
+}
+
 .barra__logo {
   flex: none;
   align-self: center;

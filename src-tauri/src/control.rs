@@ -16,6 +16,8 @@ use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::sistema::carpeta_usuario;
+
 const MAXIMO_CUERPO: usize = 2 * 1024 * 1024;
 const ESPERA_POR_DEFECTO: u64 = 30;
 const ESPERA_MAXIMA: u64 = 900;
@@ -31,11 +33,12 @@ pub fn ruta_control() -> Option<PathBuf> {
         .filter(|valor| !valor.is_empty())
         .map(PathBuf::from)
         .or_else(|| {
-            env::var_os("LOCALAPPDATA").map(|base| {
-                PathBuf::from(base)
-                    .join("com.mahzz.mahzzterm")
-                    .join("datos")
-            })
+            let base = if cfg!(windows) {
+                env::var_os("LOCALAPPDATA").map(PathBuf::from)
+            } else {
+                carpeta_usuario().map(|casa| casa.join("Library/Application Support"))
+            };
+            base.map(|base| base.join("com.mahzz.mahzzterm").join("datos"))
         })?;
     Some(carpeta.join("control.json"))
 }
@@ -56,6 +59,12 @@ pub fn iniciar(app: AppHandle) -> Result<(), String> {
     }
     let datos = json!({ "puerto": puerto, "clave": clave, "pid": std::process::id() });
     fs::write(&ruta, datos.to_string()).map_err(|error| error.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&ruta, fs::Permissions::from_mode(0o600))
+            .map_err(|error| error.to_string())?;
+    }
 
     thread::spawn(move || {
         for conexion in escucha.incoming().flatten() {

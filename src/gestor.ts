@@ -31,6 +31,7 @@ import {
   type TareaCreada,
 } from "./tareas";
 import { elegirSesion, listarSesiones, prepararParaReanudar, type SesionGuardada } from "./sesiones";
+import { esMac, SEPARADOR } from "./sistema";
 
 const COLORES: ColorMenu[] = [
   { nombre: t("Violeta"), valor: null },
@@ -52,6 +53,7 @@ function elemento<T extends HTMLElement>(id: string): T {
 
 export function carpetaDe(ruta: string): string {
   const carpeta = ruta.replace(/[\\/][^\\/]*$/, "");
+  if (esMac) return carpeta || "/";
   return /^[A-Za-z]:$/.test(carpeta) ? `${carpeta}\\` : carpeta;
 }
 
@@ -253,7 +255,7 @@ export class GestorPestanas {
     modo: "unir" | "descartar",
     preguntar: boolean,
   ): Promise<unknown> {
-    const etiqueta = nombre ?? carpeta.split("\\").filter(Boolean).at(-1) ?? carpeta;
+    const etiqueta = nombre ?? carpeta.split(SEPARADOR).filter(Boolean).at(-1) ?? carpeta;
     if (preguntar) {
       const seguir =
         modo === "unir"

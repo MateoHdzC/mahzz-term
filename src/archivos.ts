@@ -2,6 +2,7 @@ import { t } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { abrirMenu, avisar, confirmar, pedirDatos, type OpcionMenu } from "./dialogos";
 import type { Panel } from "./panel";
+import { esMac, SEPARADOR } from "./sistema";
 
 interface EntradaArchivo {
   nombre: string;
@@ -51,13 +52,13 @@ function guardarPreferencia(clave: string, valor: string): void {
 
 function rutaRelativa(ruta: string, base: string | null): string {
   if (!base) return ruta;
-  const prefijo = base.endsWith("\\") ? base : `${base}\\`;
+  const prefijo = base.endsWith(SEPARADOR) ? base : `${base}${SEPARADOR}`;
   return ruta.toLowerCase().startsWith(prefijo.toLowerCase()) ? ruta.slice(prefijo.length) : ruta;
 }
 
 function carpetaPadre(ruta: string): string {
-  const corte = ruta.lastIndexOf("\\");
-  return corte > 2 ? ruta.slice(0, corte) : ruta.slice(0, corte + 1);
+  const corte = ruta.lastIndexOf(SEPARADOR);
+  return corte > (esMac ? 0 : 2) ? ruta.slice(0, corte) : ruta.slice(0, corte + 1);
 }
 
 export class PanelArchivos {
@@ -156,7 +157,7 @@ export class PanelArchivos {
       this.expandidas.clear();
       this.seleccion = null;
     }
-    const nombre = carpeta?.split("\\").filter(Boolean).at(-1) ?? t("Archivos");
+    const nombre = carpeta?.split(SEPARADOR).filter(Boolean).at(-1) ?? t("Archivos");
     this.titulo.textContent = nombre;
     this.titulo.title = carpeta ?? "";
 
@@ -344,7 +345,7 @@ export class PanelArchivos {
   }
 
   private renombrarEnEstado(vieja: string, nueva: string): void {
-    const prefijo = vieja.toLowerCase() + "\\";
+    const prefijo = vieja.toLowerCase() + SEPARADOR;
     for (const ruta of [...this.expandidas]) {
       if (ruta.toLowerCase() === vieja.toLowerCase()) {
         this.expandidas.delete(ruta);

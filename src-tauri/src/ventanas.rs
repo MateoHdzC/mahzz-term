@@ -13,10 +13,12 @@ use tauri::{
     async_runtime::spawn_blocking, AppHandle, LogicalPosition, Manager, State, WebviewUrl,
     WebviewWindow, WebviewWindowBuilder, Window,
 };
+#[cfg(windows)]
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2Settings3, ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
     COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
 };
+#[cfg(windows)]
 use windows::core::Interface;
 
 pub const ARGUMENTOS_NAVEGADOR: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --enable-features=NetworkServiceInProcess2 --in-process-gpu --js-flags=--max-semi-space-size=1";
@@ -27,6 +29,12 @@ pub struct Traspasos {
     ultima_ventana: AtomicU32,
 }
 
+#[cfg(not(windows))]
+pub fn preparar_webview(_ventana: &WebviewWindow) -> tauri::Result<()> {
+    Ok(())
+}
+
+#[cfg(windows)]
 pub fn preparar_webview(ventana: &WebviewWindow) -> tauri::Result<()> {
     ventana.with_webview(|webview| unsafe {
         let Ok(nucleo) = webview.controller().CoreWebView2() else {
@@ -41,6 +49,13 @@ pub fn preparar_webview(ventana: &WebviewWindow) -> tauri::Result<()> {
     })
 }
 
+#[cfg(not(windows))]
+#[tauri::command]
+pub fn definir_memoria_baja(_baja: bool) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(windows)]
 #[tauri::command]
 pub fn definir_memoria_baja(ventana: WebviewWindow, baja: bool) -> Result<(), String> {
     ventana
@@ -106,12 +121,19 @@ fn crear_ventana(
             .title("MahzzTerm")
             .inner_size(1100.0, 700.0)
             .min_inner_size(520.0, 320.0)
-            .decorations(false)
             .visible(false)
-            .transparent(true)
-            .shadow(false)
             .additional_browser_args(ARGUMENTOS_NAVEGADOR)
             .disable_drag_drop_handler();
+
+    #[cfg(windows)]
+    let constructor = constructor
+        .decorations(false)
+        .transparent(true)
+        .shadow(false);
+    #[cfg(target_os = "macos")]
+    let constructor = constructor
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true);
 
     let ventana = constructor.build().map_err(|error| error.to_string())?;
     match (x, y) {

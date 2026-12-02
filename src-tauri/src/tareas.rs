@@ -1,5 +1,4 @@
 use std::{
-    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -7,7 +6,8 @@ use std::{
 use serde_json::{json, Value};
 use tauri::async_runtime::spawn_blocking;
 
-const SIN_VENTANA: u32 = 0x0800_0000;
+use crate::sistema::{ruta_nativa, SinVentana};
+
 const PREFIJO_RAMA: &str = "mahzz/";
 
 fn git(carpeta: &Path, argumentos: &[&str]) -> Result<String, String> {
@@ -16,7 +16,7 @@ fn git(carpeta: &Path, argumentos: &[&str]) -> Result<String, String> {
         .current_dir(carpeta)
         .stdin(Stdio::null())
         .env("GIT_TERMINAL_PROMPT", "0")
-        .creation_flags(SIN_VENTANA)
+        .sin_ventana()
         .output()
         .map_err(|error| format!("no se pudo ejecutar git: {error}"))?;
     if salida.status.success() {
@@ -28,17 +28,13 @@ fn git(carpeta: &Path, argumentos: &[&str]) -> Result<String, String> {
     }
 }
 
-fn ruta_windows(texto: &str) -> PathBuf {
-    PathBuf::from(texto.replace('/', "\\"))
-}
-
 fn repo_principal(carpeta: &Path) -> Result<PathBuf, String> {
     let comun = git(
         carpeta,
         &["rev-parse", "--path-format=absolute", "--git-common-dir"],
     )
     .map_err(|_| "Esta carpeta no es un repositorio de git".to_string())?;
-    let comun = ruta_windows(&comun);
+    let comun = ruta_nativa(&comun);
     Ok(comun.parent().map(Path::to_path_buf).unwrap_or(comun))
 }
 
@@ -120,7 +116,7 @@ pub async fn listar_tareas(carpeta: String) -> Result<Value, String> {
             let rama = bloque.lines().find_map(|linea| linea.strip_prefix("branch refs/heads/"));
             let (Some(ruta), Some(rama)) = (ruta, rama) else { continue };
             let Some(nombre) = rama.strip_prefix(PREFIJO_RAMA) else { continue };
-            let carpeta = ruta_windows(ruta);
+            let carpeta = ruta_nativa(ruta);
             let cambios = git(&carpeta, &["status", "--porcelain"])
                 .map(|salida| salida.lines().filter(|linea| !linea.trim().is_empty()).count())
                 .unwrap_or(0);

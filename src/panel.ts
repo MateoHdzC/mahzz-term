@@ -15,6 +15,7 @@ import { ajustes } from "./ajustes";
 import { confirmar } from "./dialogos";
 import { t } from "./i18n";
 import { temaTerminal } from "./temas";
+import { esMac } from "./sistema";
 
 const LINEAS_ILIMITADAS = 1_000_000;
 const MAXIMO_REINTENTOS = 5;
@@ -297,11 +298,7 @@ export class Panel {
     this.lienzo.addEventListener("paste", (evento) => this.alPegar(evento), true);
 
     this.terminal.parser.registerOscHandler(7, (datos) => {
-      const carpeta = rutaDesdeUri(datos);
-      if (carpeta && carpeta !== this.carpeta) {
-        this.carpeta = carpeta;
-        this.eventos.alCambiarEstado(this);
-      }
+      if (!esMac) this.definirCarpeta(rutaDesdeUri(datos));
       return true;
     });
     this.terminal.parser.registerOscHandler(133, (datos) => this.alRecibirMarca(datos));
@@ -368,6 +365,12 @@ export class Panel {
     });
   }
 
+  private definirCarpeta(carpeta: string | null): void {
+    if (!carpeta || carpeta === this.carpeta) return;
+    this.carpeta = carpeta;
+    this.eventos.alCambiarEstado(this);
+  }
+
   private alRecibirMarca(datos: string): boolean {
     const separador = datos.indexOf(";");
     const tipo = separador < 0 ? datos : datos.slice(0, separador);
@@ -383,6 +386,7 @@ export class Panel {
     else if (tipo === "rw" && this.remoto) this.remoto.carpeta = decodificarBase64(valor);
     else if (tipo === "L") this.verificador.definirSesion(decodificarBase64(valor).split("\n"));
     else if (tipo === "P") this.verificador.definirRuta(decodificarBase64(valor));
+    else if (tipo === "W") this.definirCarpeta(decodificarBase64(valor));
     else if (tipo === "X") {
       window.dispatchEvent(new CustomEvent("mahzz:orden", { detail: decodificarBase64(valor) }));
     }

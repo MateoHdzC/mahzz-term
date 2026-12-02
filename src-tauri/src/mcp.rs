@@ -6,19 +6,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-use std::os::windows::process::CommandExt;
-
 use serde_json::{json, Value};
-use windows::Win32::{
-    Foundation::{SetHandleInformation, HANDLE_FLAGS, HANDLE_FLAG_INHERIT},
-    System::Console::{GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE},
-    UI::WindowsAndMessaging::AllowSetForegroundWindow,
-};
 
-use crate::control::ruta_control;
-
-const PROCESO_SEPARADO: u32 = 0x0000_0008;
-const NUEVO_GRUPO: u32 = 0x0000_0200;
+use crate::{control::ruta_control, sistema::separar_proceso};
 
 const VERSION_PROTOCOLO: &str = "2025-06-18";
 const ESPERA_APERTURA: Duration = Duration::from_secs(25);
@@ -222,18 +212,6 @@ fn pedir(
     serde_json::from_str(&texto).map_err(|error| error.to_string())
 }
 
-fn no_heredar_entrada_salida() {
-    for cual in [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
-        unsafe {
-            if let Ok(manija) = GetStdHandle(cual) {
-                if !manija.is_invalid() {
-                    let _ = SetHandleInformation(manija, HANDLE_FLAG_INHERIT.0, HANDLE_FLAGS(0));
-                }
-            }
-        }
-    }
-}
-
 fn conectada() -> Option<Conexion> {
     let conexion = leer_conexion()?;
     pedir(&conexion, "ping", &json!({}), Duration::from_secs(3)).ok()?;
@@ -244,9 +222,10 @@ pub(crate) fn pasar_a_abierta(accion: &str, args: &Value) -> bool {
     let Some(conexion) = conectada() else {
         return false;
     };
+    #[cfg(windows)]
     if let Some(pid) = conexion.pid {
         unsafe {
-            let _ = AllowSetForegroundWindow(pid);
+            let _ = windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(pid);
         }
     }
     pedir(&conexion, accion, args, Duration::from_secs(15))
@@ -258,12 +237,12 @@ fn conectar() -> Result<Conexion, String> {
         return Ok(conexion);
     }
     let exe = env::current_exe().map_err(|error| error.to_string())?;
-    no_heredar_entrada_salida();
-    Command::new(exe)
+    let mut comando = Command::new(exe);
+    separar_proceso(&mut comando);
+    comando
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
-        .creation_flags(PROCESO_SEPARADO | NUEVO_GRUPO)
         .spawn()
         .map_err(|error| format!("No se pudo abrir MahzzTerm: {error}"))?;
     let inicio = Instant::now();
@@ -340,7 +319,7 @@ pub fn correr() {
                 "protocolVersion": parametros["protocolVersion"].as_str().unwrap_or(VERSION_PROTOCOLO),
                 "capabilities": { "tools": {} },
                 "serverInfo": { "name": "mahzzterm", "title": "MahzzTerm", "version": env!("CARGO_PKG_VERSION") },
-                "instructions": INSTRUCCIONES,
+                "instructions": if cfg!(windows) { INSTRUCCIONES.to_string() } else { INSTRUCCIONES.replace("de Windows (PowerShell 7)", "de macOS (zsh)") },
             })),
             "ping" => Ok(json!({})),
             "tools/list" => Ok(json!({ "tools": herramientas() })),

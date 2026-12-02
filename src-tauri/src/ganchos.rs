@@ -180,7 +180,7 @@ pub fn correr(agente: &str) {
 }
 
 fn carpeta_usuario() -> Option<PathBuf> {
-    env::var_os("USERPROFILE").map(PathBuf::from)
+    crate::sistema::carpeta_usuario()
 }
 
 fn ruta_ajustes_claude() -> Option<PathBuf> {

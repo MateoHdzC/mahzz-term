@@ -15,6 +15,7 @@ import { cargarHistorial } from "./historial";
 import { t, traducirPagina } from "./i18n";
 import type { DatosPestana } from "./pestana";
 import { mostrarPrimerUso } from "./primerUso";
+import { esMac } from "./sistema";
 import { iniciarActualizaciones } from "./actualizaciones";
 import { aplicarLogo } from "./logos";
 import { aplicarTema, cargarTemas } from "./temas";
@@ -173,7 +174,7 @@ async function iniciar(): Promise<void> {
       });
     } else if (esPrincipal) {
       void (async () => {
-        if (!import.meta.env.DEV && !ajustes().integracionPreguntada && !ajustes().integracionWindows) await preguntarIntegracion();
+        if (!esMac && !import.meta.env.DEV && !ajustes().integracionPreguntada && !ajustes().integracionWindows) await preguntarIntegracion();
         await preguntarModelo(gestor);
         gestor?.recuperarFoco();
       })();

@@ -17,6 +17,7 @@ mod pty;
 mod registros;
 mod servidor;
 mod sesiones;
+mod sistema;
 mod tareas;
 mod ventanas;
 
@@ -42,6 +43,8 @@ pub fn quitar_integracion() {
 }
 
 pub fn iniciar() {
+    #[cfg(target_os = "macos")]
+    sistema::preparar_entorno();
     let pedido = integracion::leer_pedido(std::env::args());
     if pedido
         .as_ref()

@@ -22,6 +22,7 @@ import {
 import { tags } from "@lezer/highlight";
 import { avisar, confirmar } from "./dialogos";
 import { t } from "./i18n";
+import { SEPARADOR } from "./sistema";
 
 type Tipo = "codigo" | "markdown" | "html" | "imagen" | "video" | "audio" | "pdf" | "hoja" | "word" | "presentacion" | "binario";
 
@@ -835,7 +836,7 @@ export class PanelVisor {
   }
 
   alMoverRuta(vieja: string, nueva: string): void {
-    const prefijo = vieja.toLowerCase() + "\\";
+    const prefijo = vieja.toLowerCase() + SEPARADOR;
     for (const documento of this.todos) {
       const ruta = documento.ruta;
       if (mismaRuta(ruta, vieja)) documento.ruta = nueva;
@@ -849,7 +850,7 @@ export class PanelVisor {
   }
 
   alBorrarRuta(ruta: string): void {
-    const prefijo = ruta.toLowerCase() + "\\";
+    const prefijo = ruta.toLowerCase() + SEPARADOR;
     for (const documento of this.todos) {
       const afectado = mismaRuta(documento.ruta, ruta) || documento.ruta.toLowerCase().startsWith(prefijo);
       if (afectado && !documento.sucio) void this.cerrar(documento);

@@ -17,7 +17,7 @@ const CLASES: &str = r"Software\Classes";
 const PROGID: &str = "MahzzTerm.Archivo";
 const VERBO: &str = "MahzzTerm";
 const VERBO_VENTANA: &str = "MahzzTermVentana";
-const VERSION: &str = "3";
+const VERSION: &str = "4";
 static CANDADO: Mutex<()> = Mutex::new(());
 const MENUS_CARPETA: [&str; 3] = [
     r"Directory\shell",
@@ -79,8 +79,6 @@ const EXTENSIONES: &[&str] = &[
     "ps1",
     "psm1",
     "psd1",
-    "bat",
-    "cmd",
     "sql",
     "graphql",
     "gitignore",
@@ -88,6 +86,7 @@ const EXTENSIONES: &[&str] = &[
     "editorconfig",
     "svg",
 ];
+const EXTENSIONES_HEREDADAS: &[&str] = &["bat", "cmd"];
 
 fn clave(ruta: &str) -> HSTRING {
     HSTRING::from(format!(r"{CLASES}\{ruta}"))
@@ -314,7 +313,7 @@ pub fn quitar() {
         borrar_clave(&format!(r"{menu}\{VERBO_VENTANA}"));
     }
     borrar_clave(PROGID);
-    for extension in EXTENSIONES {
+    for extension in EXTENSIONES.iter().chain(EXTENSIONES_HEREDADAS) {
         borrar_valor(&format!(r".{extension}\OpenWithProgids"), PROGID);
         borrar_si_vacia(&format!(r".{extension}\OpenWithProgids"));
         borrar_si_vacia(&format!(".{extension}"));
@@ -346,4 +345,19 @@ pub fn aplicar(activar: bool, etiqueta: &str, etiqueta_ventana: &str) -> Result<
     quitar();
     registrar(&exe, etiqueta, etiqueta_ventana)?;
     Ok(true)
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn no_registra_ejecutables_y_los_limpia() {
+        for extension in EXTENSIONES_HEREDADAS {
+            assert!(!EXTENSIONES.contains(extension));
+        }
+        assert!(EXTENSIONES_HEREDADAS.contains(&"bat"));
+        assert!(EXTENSIONES_HEREDADAS.contains(&"cmd"));
+        assert_eq!(VERSION, "4");
+    }
 }

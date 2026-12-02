@@ -139,6 +139,6 @@ jobs:
           $v = "${{ steps.version.outputs.version }}"
           $salida = "src-tauri/target/release/publicar"
           gh release view "v$v" *> $null
-          if ($LASTEXITCODE -eq 0) { Write-Host "Ya existe v$v: no creo otro borrador."; exit 0 }
+          if ($LASTEXITCODE -eq 0) { Write-Host "Ya existe v${v}: no creo otro borrador."; exit 0 }
           gh release create "v$v" --draft --target "${{ github.sha }}" --title "MahzzTerm $v" --notes-file "$salida/notas.md" `
             "$salida/MahzzTerm_${v}_x64-setup.exe" "$salida/MahzzTerm-setup.exe" "$salida/latest.json"

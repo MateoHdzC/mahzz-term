@@ -8,7 +8,57 @@ permissions:
   actions: read
 
 jobs:
+  mac:
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+        with:
+          version: 11
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: src-tauri
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Compilar .app y .dmg universales
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: pnpm tauri build --target universal-apple-darwin
+
+      - name: Abrir la app y ejecutar comandos
+        timeout-minutes: 5
+        run: python3 scripts/probar-mac.py src-tauri/target/universal-apple-darwin/release/bundle/macos/MahzzTerm.app/Contents/MacOS/MahzzTerm
+
+      - name: Juntar los archivos de macOS
+        run: |
+          mkdir mac
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg mac/MahzzTerm.dmg
+          cp src-tauri/target/universal-apple-darwin/release/bundle/macos/MahzzTerm.app.tar.gz mac/
+          cp src-tauri/target/universal-apple-darwin/release/bundle/macos/MahzzTerm.app.tar.gz.sig mac/
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mac
+          path: mac
+
   release:
+    needs: mac
     runs-on: windows-latest
     env:
       FIRMAR: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
@@ -122,9 +172,15 @@ jobs:
           pnpm tauri signer sign $instalador
           if ($LASTEXITCODE -ne 0) { throw "No se pudo firmar la actualización" }
 
+      - name: Bajar los archivos de macOS
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ github.run_id }} -n mac -D mac
+
       - name: Armar archivos del release
         shell: pwsh
-        run: ./scripts/publicar.ps1 -SinCompilar
+        run: ./scripts/publicar.ps1 -SinCompilar -Mac mac
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -140,5 +196,5 @@ jobs:
           $salida = "src-tauri/target/release/publicar"
           gh release view "v$v" *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Ya existe v$v: no creo otro borrador."; exit 0 }
-          gh release create "v$v" --draft --target "${{ github.sha }}" --title "MahzzTerm $v" --notes-file "$salida/notas.md" `
-            "$salida/MahzzTerm_${v}_x64-setup.exe" "$salida/MahzzTerm-setup.exe" "$salida/latest.json"
+          $archivos = Get-ChildItem $salida -File | Where-Object Name -ne "notas.md" | ForEach-Object FullName
+          gh release create "v$v" --draft --target "${{ github.sha }}" --title "MahzzTerm $v" --notes-file "$salida/notas.md" @archivos

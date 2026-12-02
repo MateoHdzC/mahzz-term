@@ -160,6 +160,7 @@ const INGLES: Record<string, string> = {
   "Avisar antes de pegar varias líneas": "Warn before pasting multiple lines",
   "Ventana desplegable": "Drop-down window",
   "Abrir en MahzzTerm": "Open in MahzzTerm",
+  "Abrir en MahzzTerm en ventana nueva": "Open in MahzzTerm in new window",
   "Integración con Windows": "Windows integration",
   "Suma «Abrir en MahzzTerm» al clic derecho de las carpetas y ofrece MahzzTerm en «Abrir con» para tus archivos. En Windows 11, el de las carpetas está en «Mostrar más opciones».": "Adds “Open in MahzzTerm” to the folder right-click menu and offers MahzzTerm in “Open with” for your files. On Windows 11, the folder one is under “Show more options”.",
   "Baja desde arriba de la pantalla con un atajo global.": "Slides from the top of the screen with a global shortcut.",

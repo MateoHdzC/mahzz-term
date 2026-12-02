@@ -162,6 +162,19 @@ fn atender(app: &AppHandle, mut conexion: TcpStream, puerto: u16, clave: &str) {
         return;
     }
 
+    if accion == "abrir_desde_windows" && args["ventanaNueva"] == true {
+        let resultado = args["carpeta"]
+            .as_str()
+            .ok_or_else(|| "Falta la carpeta".to_string())
+            .and_then(|carpeta| crate::ventanas::ventana_en_carpeta(app, carpeta));
+        let respuesta = match resultado {
+            Ok(_) => json!({ "ok": true, "datos": { "abierto": true } }),
+            Err(error) => json!({ "ok": false, "error": error }),
+        };
+        responder(&mut conexion, "200 OK", &respuesta);
+        return;
+    }
+
     if accion == "abrir_desde_windows" {
         if let Some(ventana) = app.get_webview_window("main") {
             let _ = ventana.unminimize();

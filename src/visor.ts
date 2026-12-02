@@ -41,6 +41,18 @@ interface Documento {
   cambioAfuera: boolean;
 }
 
+export interface ArchivosVisor {
+  rutas: string[];
+  activa: number;
+  visible: boolean;
+}
+
+interface Grupo {
+  documentos: Documento[];
+  activo: Documento | null;
+  visible: boolean;
+}
+
 interface DatosTexto {
   texto?: string;
   crlf?: boolean;
@@ -222,8 +234,8 @@ export class PanelVisor {
   private readonly botonModo = document.createElement("button");
   private readonly botonGuardar = document.createElement("button");
   private readonly cuerpo = document.createElement("div");
-  private documentos: Documento[] = [];
-  private activo: Documento | null = null;
+  private readonly grupos = new Map<object, Grupo>();
+  private grupo: Grupo = { documentos: [], activo: null, visible: false };
   private revisando = false;
 
   constructor(
@@ -296,20 +308,111 @@ export class PanelVisor {
     return !this.elemento.hidden;
   }
 
+  private get activo(): Documento | null {
+    return this.grupo.activo;
+  }
+
+  private get todos(): Documento[] {
+    return [...this.grupos.values()].flatMap((grupo) => grupo.documentos);
+  }
+
+  private grupoDe(duenio: object): Grupo {
+    let grupo = this.grupos.get(duenio);
+    if (!grupo) {
+      grupo = { documentos: [], activo: null, visible: false };
+      this.grupos.set(duenio, grupo);
+    }
+    return grupo;
+  }
+
+  cambiarDuenio(duenio: object): void {
+    const grupo = this.grupoDe(duenio);
+    if (grupo === this.grupo) return;
+    this.grupo = grupo;
+    this.pestanas.replaceChildren(...grupo.documentos.map((documento) => documento.pestana));
+    this.elemento.hidden = !grupo.visible;
+    this.mostrarContenido();
+    if (!grupo.activo) return;
+    grupo.activo.pestana.scrollIntoView({ block: "nearest", inline: "nearest" });
+    this.pintarBarra();
+    void this.revisarCambiosAfuera();
+  }
+
+  exportarDe(duenio: object): ArchivosVisor | undefined {
+    const grupo = this.grupos.get(duenio);
+    if (!grupo?.documentos.length) return undefined;
+    return {
+      rutas: grupo.documentos.map((documento) => documento.ruta),
+      activa: grupo.activo ? grupo.documentos.indexOf(grupo.activo) : 0,
+      visible: grupo.visible,
+    };
+  }
+
+  async restaurar(duenio: object, archivos: ArchivosVisor): Promise<void> {
+    const grupo = this.grupoDe(duenio);
+    grupo.visible = archivos.visible;
+    if (grupo === this.grupo) this.elemento.hidden = !grupo.visible;
+    await Promise.all(archivos.rutas.map((ruta) => this.abrirEn(grupo, ruta, false)));
+    const activo = grupo.documentos[archivos.activa];
+    if (activo) this.activar(activo, grupo, false);
+  }
+
+  async resolverSinGuardar(duenio: object): Promise<boolean> {
+    for (const documento of [...(this.grupos.get(duenio)?.documentos ?? [])]) {
+      if (!documento.sucio) continue;
+      const respuesta = await preguntarGuardar(nombreDe(documento.ruta));
+      if (respuesta === "cancelar") return false;
+      if (respuesta === "guardar" && !(await this.guardarDocumento(documento))) return false;
+    }
+    return true;
+  }
+
+  soltarDe(duenio: object): void {
+    const grupo = this.grupos.get(duenio);
+    if (!grupo) return;
+    this.grupos.delete(duenio);
+    for (const documento of grupo.documentos) this.destruir(documento);
+    grupo.documentos = [];
+    grupo.activo = null;
+    grupo.visible = false;
+    if (grupo === this.grupo) this.elemento.hidden = true;
+  }
+
+  private destruir(documento: Documento): void {
+    documento.pestana.remove();
+    documento.contenido.remove();
+    documento.vista?.destroy();
+    if (documento.url) URL.revokeObjectURL(documento.url);
+  }
+
+  private mostrarContenido(): void {
+    for (const contenido of this.cuerpo.children) (contenido as HTMLElement).hidden = true;
+    const contenido = this.activo?.contenido;
+    if (!contenido) return;
+    contenido.hidden = false;
+    if (!contenido.isConnected) this.cuerpo.append(contenido);
+  }
+
   hayCambiosSinGuardar(): boolean {
-    return this.documentos.some((documento) => documento.sucio);
+    return this.todos.some((documento) => documento.sucio);
   }
 
   private ocultar(): void {
+    this.grupo.visible = false;
     this.elemento.hidden = true;
     this.api.alCerrar();
   }
 
   async abrir(ruta: string): Promise<void> {
+    this.grupo.visible = true;
     this.elemento.hidden = false;
-    const abierto = this.documentos.find((documento) => mismaRuta(documento.ruta, ruta));
+    await this.abrirEn(this.grupo, ruta, true);
+  }
+
+  private async abrirEn(grupo: Grupo, ruta: string, enfocar: boolean): Promise<void> {
+    const abierto = grupo.documentos.find((documento) => mismaRuta(documento.ruta, ruta));
     if (abierto) {
-      this.activar(abierto);
+      this.activar(abierto, grupo, enfocar);
       return;
     }
     const tipo = EXTENSIONES[extension(ruta)] ?? "codigo";
@@ -330,8 +433,9 @@ export class PanelVisor {
     };
     documento.contenido.className = "visor__contenido";
     this.crearPestana(documento);
-    this.documentos.push(documento);
-    this.activar(documento);
+    grupo.documentos.push(documento);
+    if (grupo === this.grupo) this.pestanas.append(documento.pestana);
+    this.activar(documento, grupo, enfocar);
     await this.cargar(documento);
   }
 
@@ -356,16 +460,16 @@ export class PanelVisor {
     pestana.addEventListener("auxclick", (evento) => {
       if (evento.button === 1) void this.cerrar(documento);
     });
-    this.pestanas.append(pestana);
   }
 
-  private activar(documento: Documento): void {
-    this.activo = documento;
-    for (const actual of this.documentos) actual.pestana.classList.toggle("visor__pestana--activa", actual === documento);
-    this.cuerpo.replaceChildren(documento.contenido);
+  private activar(documento: Documento, grupo = this.grupo, enfocar = true): void {
+    grupo.activo = documento;
+    for (const actual of grupo.documentos) actual.pestana.classList.toggle("visor__pestana--activa", actual === documento);
+    if (grupo !== this.grupo) return;
+    this.mostrarContenido();
     documento.pestana.scrollIntoView({ block: "nearest", inline: "nearest" });
     this.pintarBarra();
-    documento.vista?.focus();
+    if (enfocar) documento.vista?.focus();
   }
 
   private pintarBarra(): void {
@@ -698,17 +802,17 @@ export class PanelVisor {
       if (respuesta === "cancelar") return;
       if (respuesta === "guardar" && !(await this.guardarDocumento(documento))) return;
     }
-    const indice = this.documentos.indexOf(documento);
-    this.documentos.splice(indice, 1);
-    documento.pestana.remove();
-    documento.vista?.destroy();
-    if (documento.url) URL.revokeObjectURL(documento.url);
-    if (this.activo === documento) {
-      this.activo = null;
-      const siguiente = this.documentos[Math.min(indice, this.documentos.length - 1)];
-      if (siguiente) this.activar(siguiente);
-      else this.ocultar();
-    }
+    const grupo = [...this.grupos.values()].find((actual) => actual.documentos.includes(documento));
+    if (!grupo) return;
+    const indice = grupo.documentos.indexOf(documento);
+    grupo.documentos.splice(indice, 1);
+    this.destruir(documento);
+    if (grupo.activo !== documento) return;
+    grupo.activo = null;
+    const siguiente = grupo.documentos[Math.min(indice, grupo.documentos.length - 1)];
+    if (siguiente) this.activar(siguiente, grupo);
+    else if (grupo === this.grupo) this.ocultar();
+    else grupo.visible = false;
   }
 
   private async revisarCambiosAfuera(): Promise<void> {
@@ -732,7 +836,7 @@ export class PanelVisor {
 
   alMoverRuta(vieja: string, nueva: string): void {
     const prefijo = vieja.toLowerCase() + "\\";
-    for (const documento of this.documentos) {
+    for (const documento of this.todos) {
       const ruta = documento.ruta;
       if (mismaRuta(ruta, vieja)) documento.ruta = nueva;
       else if (ruta.toLowerCase().startsWith(prefijo)) documento.ruta = nueva + ruta.slice(vieja.length);
@@ -746,7 +850,7 @@ export class PanelVisor {
 
   alBorrarRuta(ruta: string): void {
     const prefijo = ruta.toLowerCase() + "\\";
-    for (const documento of [...this.documentos]) {
+    for (const documento of this.todos) {
       const afectado = mismaRuta(documento.ruta, ruta) || documento.ruta.toLowerCase().startsWith(prefijo);
       if (afectado && !documento.sucio) void this.cerrar(documento);
     }

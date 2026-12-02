@@ -80,6 +80,7 @@ function sincronizarIntegracion(): void {
   void invoke("integracion_windows", {
     activar: ajustes().integracionWindows,
     etiqueta: t("Abrir en MahzzTerm"),
+    etiquetaVentana: t("Abrir en MahzzTerm en ventana nueva"),
   }).catch((error) => console.warn(error));
 }
 

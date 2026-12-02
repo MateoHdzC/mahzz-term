@@ -2275,8 +2275,13 @@ textarea.dialogo__entrada {
   flex-direction: column;
   width: 520px;
   min-width: 0;
+  max-width: max(200px, calc(100vw - 320px));
   background: var(--fondo);
   border-left: 1px solid var(--borde);
+}
+
+.archivos:not([hidden]) ~ .visor {
+  max-width: max(200px, calc(100vw - 580px));
 }
 
 .visor[hidden] {

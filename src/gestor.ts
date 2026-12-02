@@ -441,6 +441,7 @@ export class GestorPestanas {
     this.contenido.append(pestana.contenido);
     this.activar(pestana);
     await pestana.iniciar();
+    if (datos?.archivos) void this.visor.restaurar(pestana, datos.archivos);
     this.pintarPestana(pestana);
   }
 
@@ -448,6 +449,7 @@ export class GestorPestanas {
     if (this.activa === pestana) return;
     this.activa?.ocultar();
     this.activa = pestana;
+    this.visor.cambiarDuenio(pestana);
     for (const actual of this.pestanas) this.pintarPestana(actual);
     pestana.mostrar();
     pestana.elemento.scrollIntoView({ inline: "nearest", block: "nearest" });
@@ -647,7 +649,9 @@ export class GestorPestanas {
 
   private async moverAVentana(pestana: Pestana, x: number | null, y: number | null): Promise<void> {
     if (this.pestanas.length < 2) return;
-    const traspaso = await pestana.exportar();
+    if (!(await this.visor.resolverSinGuardar(pestana))) return;
+    const archivos = this.visor.exportarDe(pestana);
+    const traspaso = { ...(await pestana.exportar()), archivos };
     let etiqueta: string;
     try {
       etiqueta = await invoke<string>("abrir_ventana", { traspaso, x, y });
@@ -671,6 +675,7 @@ export class GestorPestanas {
   private quitarDeLista(pestana: Pestana): void {
     const indice = this.pestanas.indexOf(pestana);
     this.pestanas.splice(indice, 1);
+    this.visor.soltarDe(pestana);
     if (this.pestanas.length === 0) {
       void this.ventana.destroy();
       return;
@@ -700,7 +705,7 @@ export class GestorPestanas {
 
   private async cerrarPestana(pestana: Pestana): Promise<void> {
     const seguir = await this.confirmarCierre(pestana.paneles, t("¿Cerrar esta pestaña?"), t("Cerrar pestaña"));
-    if (seguir) {
+    if (seguir && (await this.visor.resolverSinGuardar(pestana))) {
       pestana.cerrar();
       this.quitarDeLista(pestana);
     } else {
@@ -713,7 +718,8 @@ export class GestorPestanas {
     if (!pestana) return;
     const panel = pestana.activo;
     const seguir = await this.confirmarCierre([panel], t("¿Cerrar este panel?"), t("Cerrar panel"));
-    if (!seguir) {
+    const ultimo = pestana.paneles.length === 1;
+    if (!seguir || (ultimo && !(await this.visor.resolverSinGuardar(pestana)))) {
       panel.enfocar();
       return;
     }

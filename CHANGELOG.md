@@ -2,6 +2,18 @@
 
 Todas las versiones de MahzzTerm. Las fechas usan el formato año-mes-día.
 
+## [0.8.2] - 2026-12-02
+
+### Agregado
+- **Abrir en MahzzTerm en ventana nueva.** El clic derecho de carpetas y discos suma esta opción al lado de «Abrir en MahzzTerm». Quien ya tenía activada la integración con Windows la recibe sola al abrir la app.
+
+### Cambiado
+- **Cada pestaña tiene sus propios archivos abiertos.** Al cambiar de pestaña, el visor de la derecha muestra los de esa terminal, o se esconde si no tiene. Se conservan el archivo activo y los cambios sin guardar. Al mover una pestaña a otra ventana, sus archivos van con ella, y al cerrarla pregunta por los que no guardaste.
+- Las pestañas que no se ven ya no cambian de tamaño cuando se abre o se cierra un panel: se acomodan al volver a ellas.
+
+### Corregido
+- El visor ya no tapa la terminal al pasar de una ventana maximizada a una más chica: siempre le deja lugar.
+
 ## [0.8.1] - 2026-11-30
 
 ### Cambiado

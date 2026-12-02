@@ -216,7 +216,7 @@ export class Panel {
     this.observador = new ResizeObserver(() => {
       cancelAnimationFrame(this.cuadroPendiente);
       this.cuadroPendiente = requestAnimationFrame(() => {
-        this.ajustar();
+        if (!this.elemento.closest(".contenido-pestana--oculta")) this.ajustar();
         this.programarVivo();
       });
     });

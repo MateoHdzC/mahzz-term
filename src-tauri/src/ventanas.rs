@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use serde_json::Value;
+use serde_json::{json, Value};
 use tauri::{
     async_runtime::spawn_blocking, AppHandle, LogicalPosition, Manager, State, WebviewUrl,
     WebviewWindow, WebviewWindowBuilder, Window,
@@ -66,8 +66,30 @@ pub async fn abrir_ventana(
     traspaso: Option<Value>,
     x: Option<f64>,
     y: Option<f64>,
-    traspasos: State<'_, Traspasos>,
 ) -> Result<String, String> {
+    crear_ventana(&app, traspaso, x, y)
+}
+
+pub fn ventana_en_carpeta(app: &AppHandle, carpeta: &str) -> Result<String, String> {
+    let traspaso = json!({
+        "tituloManual": null,
+        "color": null,
+        "nodo": {
+            "tipo": "panel",
+            "activo": true,
+            "datos": { "sesion": null, "carpeta": carpeta, "contenido": null }
+        }
+    });
+    crear_ventana(app, Some(traspaso), None, None)
+}
+
+fn crear_ventana(
+    app: &AppHandle,
+    traspaso: Option<Value>,
+    x: Option<f64>,
+    y: Option<f64>,
+) -> Result<String, String> {
+    let traspasos = app.state::<Traspasos>();
     let numero = traspasos.ultima_ventana.fetch_add(1, Ordering::Relaxed) + 1;
     let etiqueta = format!("ventana-{numero}");
 
@@ -80,7 +102,7 @@ pub async fn abrir_ventana(
     }
 
     let constructor =
-        WebviewWindowBuilder::new(&app, &etiqueta, WebviewUrl::App("index.html".into()))
+        WebviewWindowBuilder::new(app, &etiqueta, WebviewUrl::App("index.html".into()))
             .title("MahzzTerm")
             .inner_size(1100.0, 700.0)
             .min_inner_size(520.0, 320.0)

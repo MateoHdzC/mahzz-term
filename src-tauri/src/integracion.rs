@@ -22,7 +22,8 @@ use windows::{
 const CLASES: &str = r"Software\Classes";
 const PROGID: &str = "MahzzTerm.Archivo";
 const VERBO: &str = "MahzzTerm";
-const VERSION: &str = "2";
+const VERBO_VENTANA: &str = "MahzzTermVentana";
+const VERSION: &str = "3";
 static CANDADO: Mutex<()> = Mutex::new(());
 const MENUS_CARPETA: [&str; 3] = [
     r"Directory\shell",
@@ -240,6 +241,10 @@ fn comando_carpeta(exe: &Path) -> String {
     format!("\"{}\" --carpeta \"%V\"", exe.display())
 }
 
+fn comando_ventana(exe: &Path) -> String {
+    format!("\"{}\" --ventana-nueva \"%V\"", exe.display())
+}
+
 fn comando_archivo(exe: &Path) -> String {
     format!("\"{}\" --abrir \"%1\"", exe.display())
 }
@@ -249,20 +254,27 @@ fn registrada() -> bool {
         || leer(&format!(r"{}\{VERBO}", MENUS_CARPETA[0]), "").is_some()
 }
 
-fn al_dia(exe: &Path, etiqueta: &str) -> bool {
+fn al_dia(exe: &Path, etiqueta: &str, etiqueta_ventana: &str) -> bool {
     let menu = format!(r"{}\{VERBO}", MENUS_CARPETA[0]);
     leer(&format!(r"{menu}\command"), "").as_deref() == Some(comando_carpeta(exe).as_str())
         && leer(&menu, "").as_deref() == Some(etiqueta)
+        && leer(&format!(r"{}\{VERBO_VENTANA}", MENUS_CARPETA[0]), "").as_deref()
+            == Some(etiqueta_ventana)
         && leer(PROGID, "IntegracionVersion").as_deref() == Some(VERSION)
 }
 
-fn registrar(exe: &Path, etiqueta: &str) -> Result<(), String> {
+fn registrar(exe: &Path, etiqueta: &str, etiqueta_ventana: &str) -> Result<(), String> {
     let icono = format!("\"{}\",0", exe.display());
     for menu in MENUS_CARPETA {
-        let base = format!(r"{menu}\{VERBO}");
-        escribir(&base, "", etiqueta)?;
-        escribir(&base, "Icon", &icono)?;
-        escribir(&format!(r"{base}\command"), "", &comando_carpeta(exe))?;
+        for (verbo, texto, comando) in [
+            (VERBO, etiqueta, comando_carpeta(exe)),
+            (VERBO_VENTANA, etiqueta_ventana, comando_ventana(exe)),
+        ] {
+            let base = format!(r"{menu}\{verbo}");
+            escribir(&base, "", texto)?;
+            escribir(&base, "Icon", &icono)?;
+            escribir(&format!(r"{base}\command"), "", &comando)?;
+        }
     }
 
     escribir(PROGID, "", "MahzzTerm")?;
@@ -305,6 +317,7 @@ pub fn quitar() {
     }
     for menu in MENUS_CARPETA {
         borrar_clave(&format!(r"{menu}\{VERBO}"));
+        borrar_clave(&format!(r"{menu}\{VERBO_VENTANA}"));
     }
     borrar_clave(PROGID);
     for extension in EXTENSIONES {
@@ -322,7 +335,11 @@ pub fn quitar() {
 }
 
 #[tauri::command]
-pub async fn integracion_windows(activar: bool, etiqueta: String) -> Result<bool, String> {
+pub async fn integracion_windows(
+    activar: bool,
+    etiqueta: String,
+    etiqueta_ventana: String,
+) -> Result<bool, String> {
     spawn_blocking(move || {
         let _turno = CANDADO
             .lock()
@@ -335,11 +352,11 @@ pub async fn integracion_windows(activar: bool, etiqueta: String) -> Result<bool
             }
             return Ok(habia);
         }
-        if al_dia(&exe, &etiqueta) {
+        if al_dia(&exe, &etiqueta, &etiqueta_ventana) {
             return Ok(false);
         }
         quitar();
-        registrar(&exe, &etiqueta)?;
+        registrar(&exe, &etiqueta, &etiqueta_ventana)?;
         Ok(true)
     })
     .await
@@ -366,15 +383,16 @@ fn normalizar(ruta: &str) -> Option<PathBuf> {
 pub fn leer_pedido(argumentos: impl IntoIterator<Item = String>) -> Option<Value> {
     let mut argumentos = argumentos.into_iter().skip(1);
     while let Some(argumento) = argumentos.next() {
+        let ventana_nueva = argumento == "--ventana-nueva";
         let ruta = match argumento.as_str() {
-            "--carpeta" | "--abrir" => argumentos.next()?,
+            "--carpeta" | "--abrir" | "--ventana-nueva" => argumentos.next()?,
             otro if otro.starts_with("--") => continue,
             _ => argumento,
         };
         let ruta = normalizar(&ruta)?;
         let texto = ruta.to_string_lossy().into_owned();
         return Some(if ruta.is_dir() {
-            json!({ "carpeta": texto })
+            json!({ "carpeta": texto, "ventanaNueva": ventana_nueva })
         } else {
             json!({ "archivo": texto })
         });
@@ -411,6 +429,13 @@ mod pruebas {
             pedir(&["exe", "--carpeta", &texto_carpeta]).unwrap()["carpeta"],
             texto_carpeta.as_str()
         );
+        assert_eq!(
+            pedir(&["exe", "--carpeta", &texto_carpeta]).unwrap()["ventanaNueva"],
+            false
+        );
+        let nueva = pedir(&["exe", "--ventana-nueva", &texto_carpeta]).unwrap();
+        assert_eq!(nueva["carpeta"], texto_carpeta.as_str());
+        assert_eq!(nueva["ventanaNueva"], true);
         assert_eq!(
             pedir(&["exe", "--abrir", &texto_archivo]).unwrap()["archivo"],
             texto_archivo.as_str()

@@ -8,6 +8,7 @@ import {
 } from "./disposicion";
 import { Buscador } from "./buscador";
 import { Panel, type DatosPanel, type EventosPanel } from "./panel";
+import type { ArchivosVisor } from "./visor";
 
 export type DatosNodo =
   | { tipo: "panel"; datos: DatosPanel; activo: boolean }
@@ -18,6 +19,7 @@ export interface DatosPestana {
   color: string | null;
   nodo: DatosNodo;
   titulo?: string;
+  archivos?: ArchivosVisor;
 }
 
 const BLOQUES_GUARDADOS = 30;

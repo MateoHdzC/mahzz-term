@@ -4,6 +4,11 @@ Todas las versiones de MahzzTerm. Las fechas usan el formato año-mes-día.
 
 ## [Sin publicar]
 
+## [0.8.4] - 2026-12-03
+
+### Agregado
+- Las pestañas ahora muestran la carpeta de trabajo bajo el nombre, abreviada si es larga y actualizada con cada cd.
+
 ## [0.8.3] - 2026-12-02
 
 ### Cambiado

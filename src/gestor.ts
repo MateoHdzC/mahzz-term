@@ -55,6 +55,13 @@ export function carpetaDe(ruta: string): string {
   return /^[A-Za-z]:$/.test(carpeta) ? `${carpeta}\\` : carpeta;
 }
 
+function abreviarCarpeta(ruta: string): string {
+  const separador = ruta.includes("/") ? "/" : "\\";
+  const partes = ruta.split(/[\\/]+/).filter((parte) => parte !== "");
+  if (partes.length <= 2) return ruta;
+  return `…${separador}${partes.slice(-2).join(separador)}`;
+}
+
 export class GestorPestanas {
   private readonly barra = elemento<HTMLDivElement>("pestanas");
   private readonly contenido = elemento<HTMLElement>("contenido");
@@ -467,9 +474,15 @@ export class GestorPestanas {
     const cerrar = document.createElement("button");
     cerrar.type = "button";
     cerrar.className = "pestana__cerrar";
+    const carpeta = document.createElement("span");
+    carpeta.className = "pestana__carpeta";
+    carpeta.hidden = true;
+    const texto = document.createElement("span");
+    texto.className = "pestana__texto";
+    texto.append(titulo, carpeta);
     cerrar.setAttribute("aria-label", t("Cerrar pestaña"));
     cerrar.innerHTML = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" /></svg>';
-    raiz.append(punto, titulo, cerrar);
+    raiz.append(punto, texto, cerrar);
 
     cerrar.addEventListener("pointerdown", (evento) => evento.stopPropagation());
     cerrar.addEventListener("click", () => void this.cerrarPestana(pestana));
@@ -491,11 +504,17 @@ export class GestorPestanas {
     const activa = pestana === this.activa;
     raiz.classList.toggle("pestana--activa", activa);
     raiz.setAttribute("aria-selected", String(activa));
-    raiz.title = pestana.activo.carpeta ?? pestana.titulo;
+    const rutaCarpeta = pestana.activo.carpetaActual;
+    raiz.title = rutaCarpeta ?? pestana.titulo;
     raiz.style.setProperty("--color-pestana", pestana.color ?? "var(--acento)");
     if (activa) this.aplicarColorActiva(pestana.color);
     const titulo = raiz.querySelector(".pestana__titulo");
     if (titulo) titulo.textContent = pestana.titulo;
+    const carpeta = raiz.querySelector<HTMLElement>(".pestana__carpeta");
+    if (carpeta) {
+      carpeta.textContent = rutaCarpeta ? abreviarCarpeta(rutaCarpeta) : "";
+      carpeta.hidden = !rutaCarpeta;
+    }
     if (activa) {
       this.archivos.sincronizar();
       this.cambios.sincronizar();

@@ -412,12 +412,35 @@ button {
   border-radius: 50%;
 }
 
-.pestana__titulo {
+.pestana__texto {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.pestana__titulo,
+.pestana__carpeta {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.pestana__titulo {
+  line-height: 15px;
+}
+
+.pestana__carpeta {
+  color: var(--texto-suave);
+  font-size: 10px;
+  line-height: 12px;
+  opacity: 0.75;
+}
+
+.pestana__carpeta[hidden] {
+  display: none;
 }
 
 .pestana__entrada {
@@ -2697,7 +2720,7 @@ textarea.dialogo__entrada {
   flex: none;
   width: 100%;
   min-width: 0;
-  height: 32px;
+  height: 38px;
   border: 1px solid transparent;
   border-radius: 7px;
 }

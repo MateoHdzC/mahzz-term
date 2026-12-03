@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 concurrency:
@@ -13,8 +14,12 @@ permissions:
 
 jobs:
   rust:
-    name: Rust (formato, clippy y tests)
-    runs-on: windows-latest
+    name: Rust en ${{ matrix.sistema }}
+    runs-on: ${{ matrix.sistema }}
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [windows-latest, macos-15-intel]
     defaults:
       run:
         working-directory: src-tauri
@@ -57,3 +62,44 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm build
+
+  app-mac:
+    name: App de macOS
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+        with:
+          version: 11
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: src-tauri
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Compilar .app y .dmg universales
+        run: pnpm tauri build --target universal-apple-darwin --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - name: Abrir la app y ejecutar comandos
+        timeout-minutes: 5
+        run: python3 scripts/probar-mac.py src-tauri/target/universal-apple-darwin/release/bundle/macos/MahzzTerm.app/Contents/MacOS/MahzzTerm
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: MahzzTerm-macos
+          path: |
+            src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            captura-mac.png

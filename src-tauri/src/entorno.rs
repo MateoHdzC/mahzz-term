@@ -4,7 +4,6 @@ use std::{
     ffi::OsStr,
     fs,
     io::Read,
-    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::Mutex,
@@ -15,9 +14,21 @@ use std::{
 use serde_json::{json, Value};
 use tauri::{async_runtime::spawn_blocking, AppHandle, Manager};
 
-use crate::pty::ruta_shell;
+use crate::{
+    pty::ruta_shell,
+    sistema::{self, SinVentana},
+};
 
-const SIN_VENTANA: u32 = 0x0800_0000;
+#[cfg(windows)]
+const LISTAR_COMANDOS: &[&str] = &[
+    "-NoLogo",
+    "-NoProfile",
+    "-NonInteractive",
+    "-Command",
+    "Get-Command -CommandType Cmdlet,Function,Alias,Filter -ErrorAction Ignore | ForEach-Object Name",
+];
+#[cfg(not(windows))]
+const LISTAR_COMANDOS: &[&str] = &["-fc", "print -rl -- ${(k)builtins} ${(k)reswords}"];
 const VIGENCIA_COMANDOS: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 const MAXIMO_ARCHIVOS_REVISADOS: usize = 500;
 const MAXIMO_RUTAS: usize = 200;
@@ -41,7 +52,7 @@ fn ejecutar(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .creation_flags(SIN_VENTANA);
+        .sin_ventana();
     if let Some(carpeta) = carpeta {
         comando.current_dir(carpeta);
     }
@@ -82,6 +93,9 @@ fn ejecutar(
 }
 
 fn extensiones_ejecutables() -> Vec<String> {
+    if !cfg!(windows) {
+        return Vec::new();
+    }
     env::var("PATHEXT")
         .unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD;.PS1".to_string())
         .split(';')
@@ -161,13 +175,7 @@ pub async fn comandos_powershell(app: AppHandle) -> Result<Vec<String>, String> 
         } else {
             let lista = ejecutar(
                 ruta_shell().as_os_str(),
-                &[
-                    "-NoLogo",
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-Command",
-                    "Get-Command -CommandType Cmdlet,Function,Alias,Filter -ErrorAction Ignore | ForEach-Object Name",
-                ],
+                LISTAR_COMANDOS,
                 None,
                 Duration::from_secs(45),
             )
@@ -346,7 +354,7 @@ pub fn listar_rutas(parcial: String, carpeta: Option<String>) -> Vec<Value> {
     let directorio = if base.is_empty() {
         actual
     } else if let Some(resto) = base.strip_prefix('~') {
-        let casa = env::var_os("USERPROFILE").map_or_else(|| PathBuf::from("."), PathBuf::from);
+        let casa = sistema::carpeta_usuario().unwrap_or_else(|| PathBuf::from("."));
         casa.join(resto.trim_start_matches(['\\', '/']))
     } else if Path::new(base).is_absolute() {
         PathBuf::from(base)
@@ -382,11 +390,10 @@ pub fn listar_rutas(parcial: String, carpeta: Option<String>) -> Vec<Value> {
 
 #[tauri::command]
 pub fn hosts_ssh() -> Vec<String> {
-    let Some(casa) = env::var_os("USERPROFILE") else {
+    let Some(casa) = sistema::carpeta_usuario() else {
         return Vec::new();
     };
-    let texto =
-        fs::read_to_string(PathBuf::from(casa).join(".ssh").join("config")).unwrap_or_default();
+    let texto = fs::read_to_string(casa.join(".ssh").join("config")).unwrap_or_default();
     let mut hosts = Vec::new();
     let mut actuales: Vec<String> = Vec::new();
     let mut solo_git = false;
@@ -456,6 +463,10 @@ pub async fn listar_ejecutables(ruta: Option<String>) -> Result<Vec<String>, Str
             .flat_map(|lectura| lectura.flatten())
             .filter_map(|entrada| {
                 let ruta = entrada.path();
+                if !cfg!(windows) {
+                    return sistema::es_ejecutable(&ruta)
+                        .then(|| entrada.file_name().to_string_lossy().into_owned());
+                }
                 let extension = ruta.extension()?.to_str()?.to_lowercase();
                 extensiones
                     .contains(&extension)
@@ -505,7 +516,8 @@ pub async fn datos_proyecto(carpeta: String) -> Result<Value, String> {
 
 #[tauri::command]
 pub async fn parametros_cmdlet(app: AppHandle, nombre: String) -> Result<Vec<String>, String> {
-    if nombre.is_empty()
+    if !cfg!(windows)
+        || nombre.is_empty()
         || !nombre
             .chars()
             .all(|caracter| caracter.is_alphanumeric() || caracter == '-')
@@ -553,5 +565,5 @@ pub async fn parametros_cmdlet(app: AppHandle, nombre: String) -> Result<Vec<Str
 
 #[tauri::command]
 pub fn carpeta_usuario() -> Option<String> {
-    env::var("USERPROFILE").ok()
+    sistema::carpeta_usuario().map(|ruta| ruta.to_string_lossy().into_owned())
 }

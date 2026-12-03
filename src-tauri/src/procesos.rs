@@ -1,24 +1,5 @@
-use std::mem::size_of;
-
-use windows::{
-    Wdk::System::Threading::{NtQueryInformationProcess, ProcessCommandLineInformation},
-    Win32::{
-        Foundation::{CloseHandle, UNICODE_STRING},
-        System::{
-            Diagnostics::ToolHelp::{
-                CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
-                TH32CS_SNAPPROCESS,
-            },
-            Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
-        },
-    },
-};
-
-pub struct Proceso {
-    pid: u32,
-    padre: u32,
-    nombre: String,
-}
+use crate::sistema::linea_de_comandos;
+pub use crate::sistema::{listar_procesos as listar, Proceso};
 
 const AGENTES_NODE: &[(&str, &str)] = &[
     ("@anthropic-ai/claude-code", "claude"),
@@ -31,38 +12,6 @@ const AGENTES_NODE: &[(&str, &str)] = &[
     ("opencode-ai", "opencode"),
 ];
 
-pub fn listar() -> Vec<Proceso> {
-    let mut procesos = Vec::new();
-    unsafe {
-        let Ok(foto) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
-            return procesos;
-        };
-        let mut entrada = PROCESSENTRY32W {
-            dwSize: size_of::<PROCESSENTRY32W>() as u32,
-            ..Default::default()
-        };
-        if Process32FirstW(foto, &mut entrada).is_ok() {
-            loop {
-                let largo = entrada
-                    .szExeFile
-                    .iter()
-                    .position(|caracter| *caracter == 0)
-                    .unwrap_or(entrada.szExeFile.len());
-                procesos.push(Proceso {
-                    pid: entrada.th32ProcessID,
-                    padre: entrada.th32ParentProcessID,
-                    nombre: String::from_utf16_lossy(&entrada.szExeFile[..largo]),
-                });
-                if Process32NextW(foto, &mut entrada).is_err() {
-                    break;
-                }
-            }
-        }
-        let _ = CloseHandle(foto);
-    }
-    procesos
-}
-
 fn es_interno(nombre: &str) -> bool {
     nombre.eq_ignore_ascii_case("conhost.exe") || nombre.eq_ignore_ascii_case("openconsole.exe")
 }
@@ -71,39 +20,6 @@ fn primer_hijo(pid: u32, procesos: &[Proceso]) -> Option<&Proceso> {
     procesos
         .iter()
         .find(|proceso| proceso.padre == pid && !es_interno(&proceso.nombre))
-}
-
-fn linea_de_comandos(pid: u32) -> Option<String> {
-    unsafe {
-        let proceso = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
-        let mut largo = 0u32;
-        let _ = NtQueryInformationProcess(
-            proceso,
-            ProcessCommandLineInformation,
-            std::ptr::null_mut(),
-            0,
-            &mut largo,
-        );
-        let mut linea = None;
-        if largo as usize >= size_of::<UNICODE_STRING>() {
-            let mut buffer = vec![0u64; (largo as usize).div_ceil(8)];
-            let estado = NtQueryInformationProcess(
-                proceso,
-                ProcessCommandLineInformation,
-                buffer.as_mut_ptr().cast(),
-                largo,
-                &mut largo,
-            );
-            let texto = &*buffer.as_ptr().cast::<UNICODE_STRING>();
-            if estado.is_ok() && !texto.Buffer.is_null() && texto.Length > 0 {
-                let caracteres =
-                    std::slice::from_raw_parts(texto.Buffer.0, texto.Length as usize / 2);
-                linea = Some(String::from_utf16_lossy(caracteres));
-            }
-        }
-        let _ = CloseHandle(proceso);
-        linea
-    }
 }
 
 fn agente_node(linea: &str) -> Option<&'static str> {
@@ -173,7 +89,7 @@ mod tests {
     #[test]
     fn reconoce_un_agente_node_que_esta_corriendo() {
         let carpeta = std::env::temp_dir().join(format!("mahzz-agente-{}", std::process::id()));
-        let script = carpeta.join(r"node_modules\@openai\codex\bin\codex.js");
+        let script = carpeta.join("node_modules/@openai/codex/bin/codex.js");
         std::fs::create_dir_all(script.parent().unwrap()).unwrap();
         std::fs::write(&script, "setTimeout(() => {}, 30000);").unwrap();
 

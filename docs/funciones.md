@@ -107,7 +107,7 @@ En el selector, Enter abre la sesión elegida y Supr la borra de la lista. Las p
 - MahzzTerm se instala con `MahzzTerm-setup.exe` y no pide permisos de administrador.
 - Al abrirse, consulta `latest.json` en el último release de GitHub. Si hay una versión nueva, pregunta si querés instalarla; si aceptás, se descarga, se instala y la app se reinicia. También se puede buscar desde Ajustes → General → **Buscar ahora**.
 - Cada actualización viene **firmada**: la app trae la clave pública y rechaza cualquier instalador que no esté firmado con la clave privada del proyecto.
-- Para publicar una versión: `.\scripts\publicar.ps1 -Publicar` (ver el README).
+- Para publicar una versión: GitHub → Actions → **Release** → **Run workflow**. Compila Windows y macOS y deja un borrador (ver [`firma.md`](firma.md)).
 
 **Código:** [`src/actualizaciones.ts`](../src/actualizaciones.ts) y [`scripts/publicar.ps1`](../scripts/publicar.ps1).
 

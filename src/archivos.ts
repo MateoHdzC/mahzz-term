@@ -2,6 +2,7 @@ import { t } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { abrirMenu, avisar, confirmar, pedirDatos, type OpcionMenu } from "./dialogos";
 import type { Panel } from "./panel";
+import { conCopia, esMac, SEPARADOR } from "./sistema";
 
 interface EntradaArchivo {
   nombre: string;
@@ -51,13 +52,13 @@ function guardarPreferencia(clave: string, valor: string): void {
 
 function rutaRelativa(ruta: string, base: string | null): string {
   if (!base) return ruta;
-  const prefijo = base.endsWith("\\") ? base : `${base}\\`;
+  const prefijo = base.endsWith(SEPARADOR) ? base : `${base}${SEPARADOR}`;
   return ruta.toLowerCase().startsWith(prefijo.toLowerCase()) ? ruta.slice(prefijo.length) : ruta;
 }
 
 function carpetaPadre(ruta: string): string {
-  const corte = ruta.lastIndexOf("\\");
-  return corte > 2 ? ruta.slice(0, corte) : ruta.slice(0, corte + 1);
+  const corte = ruta.lastIndexOf(SEPARADOR);
+  return corte > (esMac ? 0 : 2) ? ruta.slice(0, corte) : ruta.slice(0, corte + 1);
 }
 
 export class PanelArchivos {
@@ -156,7 +157,7 @@ export class PanelArchivos {
       this.expandidas.clear();
       this.seleccion = null;
     }
-    const nombre = carpeta?.split("\\").filter(Boolean).at(-1) ?? t("Archivos");
+    const nombre = carpeta?.split(SEPARADOR).filter(Boolean).at(-1) ?? t("Archivos");
     this.titulo.textContent = nombre;
     this.titulo.title = carpeta ?? "";
 
@@ -344,7 +345,7 @@ export class PanelArchivos {
   }
 
   private renombrarEnEstado(vieja: string, nueva: string): void {
-    const prefijo = vieja.toLowerCase() + "\\";
+    const prefijo = vieja.toLowerCase() + SEPARADOR;
     for (const ruta of [...this.expandidas]) {
       if (ruta.toLowerCase() === vieja.toLowerCase()) {
         this.expandidas.delete(ruta);
@@ -422,6 +423,7 @@ export class PanelArchivos {
     if (!entrada.directorio) opciones.push({ texto: t("Abrir en el visor"), accion: () => this.api.abrirArchivo(entrada.ruta) });
     opciones.push(
       { texto: t("Abrir con Windows"), accion: () => void invoke("abrir_externo", { destino: entrada.ruta }).catch((error) => avisar(String(error))) },
+      { texto: t("Mostrar en el Explorador"), accion: () => void invoke("mostrar_en_explorador", { ruta: entrada.ruta }).catch((error) => avisar(String(error))) },
       { texto: t("Enviar ruta a la terminal"), accion: () => void this.enviarRuta(entrada.ruta) },
       { texto: t("Nuevo archivo"), accion: () => void this.crear(false) },
       { texto: t("Nueva carpeta"), accion: () => void this.crear(true) },
@@ -455,7 +457,7 @@ export class PanelArchivos {
       const conCtrl = evento.ctrlKey || evento.metaKey;
       let usada = true;
       if (evento.key === "F2" && ruta) this.renombrar(ruta);
-      else if (evento.key === "Delete" && ruta) void this.borrar(ruta);
+      else if ((evento.key === "Delete" || (esMac && evento.metaKey && evento.key === "Backspace")) && ruta) void this.borrar(ruta);
       else if (conCtrl && tecla === "c" && ruta) this.copiarAlPortapapeles(ruta, false);
       else if (conCtrl && tecla === "x" && ruta) this.copiarAlPortapapeles(ruta, true);
       else if (conCtrl && tecla === "v") void this.pegar();
@@ -494,7 +496,7 @@ export class PanelArchivos {
     this.arbol.addEventListener("dragover", (evento) => {
       if (!esNuestro(evento)) return;
       evento.preventDefault();
-      if (evento.dataTransfer) evento.dataTransfer.dropEffect = evento.ctrlKey ? "copy" : "move";
+      if (evento.dataTransfer) evento.dataTransfer.dropEffect = conCopia(evento) ? "copy" : "move";
       const destino = destinoDe(evento);
       limpiar();
       if (destino?.fila) destino.fila.classList.add("archivos__fila--destino");
@@ -509,7 +511,7 @@ export class PanelArchivos {
       const destino = destinoDe(evento);
       if (!ruta || !destino) return;
       evento.preventDefault();
-      void this.mover([ruta], destino.carpeta, evento.ctrlKey);
+      void this.mover([ruta], destino.carpeta, conCopia(evento));
     });
     this.arbol.addEventListener("dragend", limpiar);
 

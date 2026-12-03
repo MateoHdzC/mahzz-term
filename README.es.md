@@ -173,7 +173,7 @@ Cada push y pull request corre el [CI](.github/workflows/ci.yml): formato, clipp
 
 ```powershell
 .\scripts\publicar.ps1             # compila y deja los archivos en src-tauri/target/release/publicar
-.\scripts\publicar.ps1 -Publicar   # además crea el release vX.Y.Z en GitHub
+# Para publicar (Windows y macOS): GitHub > Actions > Release > Run workflow
 ```
 
 Arma el instalador firmado y el `latest.json` que usan las actualizaciones automáticas. Necesita la clave privada de firma en `~\.tauri\mahzzterm.key`, que nunca va al repositorio. Las notas del release salen de la sección de esa versión en `CHANGELOG.md`.

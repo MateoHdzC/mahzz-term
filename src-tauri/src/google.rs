@@ -18,8 +18,9 @@ use tauri::{async_runtime::spawn_blocking, AppHandle, Manager};
 use url::Url;
 
 use crate::{
-    ajustes::{abrir_externo, cifrar},
+    ajustes::abrir_externo,
     datos::{carpeta_datos, escribir_bytes_seguro},
+    sistema::cifrar,
 };
 
 const SERVIDOR: &str = "https://mahzzterm.xyz";

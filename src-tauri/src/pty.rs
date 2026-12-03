@@ -17,11 +17,14 @@ use tauri::{
     State, Window,
 };
 
-use crate::procesos;
+use crate::{procesos, sistema::carpeta_usuario};
 
 const TAMANO_LECTURA: usize = 64 * 1024;
 const MAXIMO_PENDIENTE: usize = 16 * 1024 * 1024;
+#[cfg(windows)]
 const INTEGRACION: &str = include_str!("integracion.ps1");
+#[cfg(not(windows))]
+const INTEGRACION: &str = include_str!("integracion.zsh");
 const INTEGRACION_REMOTA: &str = include_str!("integracion-remota.sh");
 
 #[derive(Default)]
@@ -72,32 +75,67 @@ fn tamano(filas: u16, columnas: u16) -> PtySize {
     }
 }
 
+#[cfg(windows)]
 fn buscar_en_path(ejecutable: &str) -> Option<PathBuf> {
     env::split_paths(&env::var_os("PATH")?)
         .map(|carpeta| carpeta.join(ejecutable))
         .find(|ruta| ruta.symlink_metadata().is_ok())
 }
 
+#[cfg(windows)]
 pub(crate) fn ruta_shell() -> PathBuf {
     buscar_en_path("pwsh.exe")
         .or_else(|| buscar_en_path("powershell.exe"))
         .unwrap_or_else(|| PathBuf::from("powershell.exe"))
 }
 
-fn integracion_codificada() -> String {
-    let remoto = STANDARD.encode(INTEGRACION_REMOTA.replace("\r\n", "\n"));
+fn remoto_codificado() -> String {
+    STANDARD.encode(INTEGRACION_REMOTA.replace("\r\n", "\n"))
+}
+
+#[cfg(windows)]
+fn preparar_shell() -> Result<CommandBuilder, String> {
     let bytes: Vec<u8> = INTEGRACION
-        .replace("__MAHZZ_REMOTO__", &remoto)
+        .replace("__MAHZZ_REMOTO__", &remoto_codificado())
         .encode_utf16()
         .flat_map(|unidad| unidad.to_le_bytes())
         .collect();
-    STANDARD.encode(bytes)
-}
-
-fn comando_shell(carpeta: Option<&str>, sesion: u32) -> CommandBuilder {
     let mut comando = CommandBuilder::new(ruta_shell());
     comando.args(["-NoLogo", "-NoExit", "-EncodedCommand"]);
-    comando.arg(integracion_codificada());
+    comando.arg(STANDARD.encode(bytes));
+    Ok(comando)
+}
+
+#[cfg(not(windows))]
+pub(crate) fn ruta_shell() -> PathBuf {
+    PathBuf::from("/bin/zsh")
+}
+
+#[cfg(not(windows))]
+fn preparar_shell() -> Result<CommandBuilder, String> {
+    let carpeta = crate::control::ruta_control()
+        .and_then(|ruta| Some(ruta.parent()?.join("zsh")))
+        .ok_or("No se encontró la carpeta de datos")?;
+    std::fs::create_dir_all(&carpeta).map_err(|error| error.to_string())?;
+    let texto = INTEGRACION
+        .replace("\r\n", "\n")
+        .replace("__MAHZZ_REMOTO__", &remoto_codificado());
+    crate::datos::escribir_seguro(&carpeta.join(".zshenv"), &texto)?;
+
+    let mut comando = CommandBuilder::new(ruta_shell());
+    comando.args(["-l", "-i"]);
+    if let Some(propia) = env::var_os("ZDOTDIR") {
+        comando.env("MAHZZ_ZDOTDIR", propia);
+    }
+    comando.env("ZDOTDIR", carpeta);
+    if env::var_os("LANG").is_none() && env::var_os("LC_ALL").is_none() {
+        comando.env("LANG", "en_US.UTF-8");
+    }
+    Ok(comando)
+}
+
+fn comando_shell(carpeta: Option<&str>, sesion: u32) -> Result<CommandBuilder, String> {
+    let mut comando = preparar_shell()?;
     comando.env("TERM", "xterm-256color");
     comando.env("COLORTERM", "truecolor");
     comando.env("TERM_PROGRAM", "MahzzTerm");
@@ -106,12 +144,12 @@ fn comando_shell(carpeta: Option<&str>, sesion: u32) -> CommandBuilder {
 
     let carpeta_valida = carpeta
         .filter(|ruta| Path::new(ruta).is_dir())
-        .map(Into::into)
-        .or_else(|| env::var_os("USERPROFILE"));
+        .map(PathBuf::from)
+        .or_else(carpeta_usuario);
     if let Some(ruta) = carpeta_valida {
         comando.cwd(ruta);
     }
-    comando
+    Ok(comando)
 }
 
 fn entregar(destinos: &Mutex<Destinos>, datos: &[u8]) {
@@ -148,7 +186,7 @@ pub fn crear_sesion(
     let id = sesiones.ultimo_id.fetch_add(1, Ordering::Relaxed) + 1;
     let mut proceso = par
         .slave
-        .spawn_command(comando_shell(carpeta.as_deref(), id))
+        .spawn_command(comando_shell(carpeta.as_deref(), id)?)
         .map_err(|error| error.to_string())?;
     drop(par.slave);
 

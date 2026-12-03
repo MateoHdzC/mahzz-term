@@ -1,6 +1,5 @@
 use std::{
     fs,
-    os::windows::process::CommandExt,
     path::{Component, Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -8,7 +7,8 @@ use std::{
 use serde_json::{json, Value};
 use tauri::async_runtime::spawn_blocking;
 
-const SIN_VENTANA: u32 = 0x0800_0000;
+use crate::sistema::{ruta_nativa, SinVentana};
+
 const MAXIMO_LINEAS_DIFF: usize = 4000;
 const MAXIMO_BYTES_NUEVO: u64 = 512 * 1024;
 const MAXIMO_ARCHIVOS: usize = 1000;
@@ -20,7 +20,7 @@ fn git(raiz: &Path, argumentos: &[&str]) -> Result<String, String> {
         .current_dir(raiz)
         .stdin(Stdio::null())
         .env("GIT_TERMINAL_PROMPT", "0")
-        .creation_flags(SIN_VENTANA)
+        .sin_ventana()
         .output()
         .map_err(|error| format!("no se pudo ejecutar git: {error}"))?;
     if salida.status.success() {
@@ -50,7 +50,7 @@ fn ruta_segura(raiz: &Path, relativa: &str) -> Result<PathBuf, String> {
 fn raiz_de(carpeta: &str) -> Option<PathBuf> {
     let salida = git(Path::new(carpeta), &["rev-parse", "--show-toplevel"]).ok()?;
     let raiz = salida.trim();
-    (!raiz.is_empty()).then(|| PathBuf::from(raiz.replace('/', "\\")))
+    (!raiz.is_empty()).then(|| ruta_nativa(raiz))
 }
 
 fn leer_estado(raiz: &Path) -> Result<Vec<Value>, String> {

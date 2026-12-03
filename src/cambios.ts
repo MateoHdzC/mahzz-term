@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { avisar, confirmar } from "./dialogos";
 import { t } from "./i18n";
 import type { Panel } from "./panel";
+import { SEPARADOR } from "./sistema";
 
 interface ArchivoCambiado {
   ruta: string;
@@ -216,7 +217,7 @@ export class PanelCambios {
     this.pintarInsignia(pendientes);
     if (!this.visible) return;
 
-    this.titulo.textContent = estado.raiz.split("\\").filter(Boolean).at(-1) ?? estado.raiz;
+    this.titulo.textContent = estado.raiz.split(SEPARADOR).filter(Boolean).at(-1) ?? estado.raiz;
     this.titulo.title = estado.raiz;
     if (estado.archivos.length === 0) {
       this.mostrarVacio(t("No hay cambios sin commitear."));

@@ -227,7 +227,7 @@ export class Panel {
     return this.remoto?.host ?? null;
   }
 
-  private get carpetaActual(): string | null {
+  get carpetaActual(): string | null {
     return this.remoto ? this.remoto.carpeta : this.carpeta;
   }
 

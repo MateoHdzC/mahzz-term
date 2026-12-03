@@ -499,14 +499,14 @@ export class GestorPestanas {
     const activa = pestana === this.activa;
     raiz.classList.toggle("pestana--activa", activa);
     raiz.setAttribute("aria-selected", String(activa));
-    const { hostRemoto, carpeta } = pestana.activo;
-    const lugar = hostRemoto ?? carpeta;
+    const { hostRemoto, carpetaActual } = pestana.activo;
+    const lugar = [hostRemoto, carpetaActual].filter(Boolean).join(":");
     const pista = lugar ? `${pestana.titulo}\n${lugar}` : pestana.titulo;
     if (raiz.dataset.pista !== pista) {
       raiz.dataset.pista = pista;
       raiz.title = pista;
     }
-    this.pintarCarpeta(raiz, hostRemoto, carpeta);
+    this.pintarCarpeta(raiz, hostRemoto, carpetaActual);
     raiz.style.setProperty("--color-pestana", pestana.color ?? "var(--acento)");
     if (activa) this.aplicarColorActiva(pestana.color);
     const titulo = raiz.querySelector(".pestana__titulo");
@@ -523,10 +523,11 @@ export class GestorPestanas {
     const padre = raiz.querySelector(".pestana__padre");
     const nombre = raiz.querySelector(".pestana__nombre");
     if (!linea || !padre || !nombre) return;
-    const partes = carpeta?.split(SEPARADOR).filter(Boolean) ?? [];
+    const partes = carpeta?.split(host ? "/" : SEPARADOR).filter(Boolean) ?? [];
     const ultima = partes.at(-1) ?? carpeta ?? "";
-    padre.textContent = !host && partes.length > 1 ? (partes.at(-2) ?? "") : "";
-    nombre.textContent = host ?? (padre.textContent ? `${SEPARADOR}${ultima}` : ultima);
+    const previo = host ? (ultima ? host : "") : (partes.at(-2) ?? "");
+    padre.textContent = previo;
+    nombre.textContent = previo ? `${host ? ":" : SEPARADOR}${ultima}` : (host ?? ultima);
     linea.hidden = !nombre.textContent;
   }
 

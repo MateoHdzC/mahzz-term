@@ -9,7 +9,7 @@ Todas las versiones de MahzzTerm. Las fechas usan el formato año-mes-día.
 
 ### Agregado
 - **Mostrar en el Explorador.** El clic derecho de archivos y carpetas abre el Explorador de Windows (o Finder) con ese elemento seleccionado.
-- **La carpeta de trabajo en cada pestaña.** Debajo del nombre se ve la carpeta, o el servidor si hay una conexión SSH, para distinguir varios proyectos abiertos.
+- **La carpeta de trabajo en cada pestaña.** Debajo del nombre se ve la carpeta, o el servidor y su carpeta si hay una conexión SSH, para distinguir varios proyectos abiertos.
 - Todos los botones con ícono muestran para qué sirven al pasar el cursor, con el estilo de la app.
 
 ## [0.8.3] - 2026-12-02

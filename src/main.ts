@@ -18,6 +18,7 @@ import { mostrarPrimerUso } from "./primerUso";
 import { iniciarActualizaciones } from "./actualizaciones";
 import { aplicarLogo } from "./logos";
 import { aplicarTema, cargarTemas } from "./temas";
+import { iniciarTooltips } from "./tooltips";
 
 const ICONO_MAXIMIZAR = "M0.5 0.5h9v9h-9z";
 const ICONO_RESTAURAR = "M2.5 2.5v-2h7v7h-2M0.5 2.5h7v7h-7z";
@@ -34,7 +35,9 @@ function boton(id: string): HTMLElement {
 async function actualizarIconoMaximizar(): Promise<void> {
   const maximizada = await ventana.isMaximized();
   boton("icono-maximizar").setAttribute("d", maximizada ? ICONO_RESTAURAR : ICONO_MAXIMIZAR);
-  boton("maximizar").setAttribute("aria-label", maximizada ? t("Restaurar") : t("Maximizar"));
+  const etiqueta = maximizada ? t("Restaurar") : t("Maximizar");
+  boton("maximizar").setAttribute("aria-label", etiqueta);
+  boton("maximizar").setAttribute("data-tooltip", etiqueta);
   document.body.classList.toggle("ventana--maximizada", maximizada);
   await compensarBordesMaximizada(maximizada);
 }
@@ -124,6 +127,7 @@ async function iniciar(): Promise<void> {
     aplicarLogo();
     definirAtajos(ajustes().atajos);
     traducirPagina();
+    iniciarTooltips();
 
     await Promise.all([
       document.fonts.load('400 14px "JetBrains Mono"'),

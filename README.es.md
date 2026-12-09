@@ -2,7 +2,7 @@
 
 <h1 align="center">MahzzTerm</h1>
 
-<p align="center"><b>La terminal para Windows pensada para trabajar con agentes de IA.</b><br>
+<p align="center"><b>La terminal para Windows y macOS pensada para trabajar con agentes de IA.</b><br>
 Bloques de comandos, panel de agentes, copiloto propio y visor de archivos, todo en una ventana.</p>
 
 <p align="center">
@@ -10,11 +10,13 @@ Bloques de comandos, panel de agentes, copiloto propio y visor de archivos, todo
   <a href="https://github.com/MateoHdzC/mahzz-term/releases"><img src="https://img.shields.io/github/downloads/MateoHdzC/mahzz-term/total?label=descargas&color=25b4c4" alt="Descargas"></a>
   <a href="https://github.com/MateoHdzC/mahzz-term/actions/workflows/ci.yml"><img src="https://github.com/MateoHdzC/mahzz-term/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4" alt="Windows 10 y 11">
+  <img src="https://img.shields.io/badge/macOS-11%2B%20(beta)-555555" alt="macOS 11 o posterior (beta)">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/MateoHdzC/mahzz-term?label=licencia&color=17b885" alt="Licencia GPL-3.0"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/MateoHdzC/mahzz-term/releases/latest/download/MahzzTerm-setup.exe"><b>⬇️ Descargar para Windows</b></a> ·
+  <a href="https://github.com/MateoHdzC/mahzz-term/releases/latest/download/MahzzTerm.dmg"><b>🍎 Descargar para macOS (beta)</b></a> ·
   <a href="https://mahzzterm.xyz">🌐 mahzzterm.xyz</a> ·
   <a href="CHANGELOG.md">📝 Cambios</a> ·
   <a href="README.md">🗣️ Read in English</a>
@@ -89,6 +91,8 @@ Más detalle en [docs/funciones.md](docs/funciones.md).
 
 ## 🚀 Instalar
 
+### Windows
+
 1. Bajá **[MahzzTerm-setup.exe](https://github.com/MateoHdzC/mahzz-term/releases/latest/download/MahzzTerm-setup.exe)** del último release.
 2. Abrilo. No pide permisos de administrador.
 3. Listo. MahzzTerm se actualiza sola: al abrirse y cada 6 horas se fija si hay una versión nueva y te avisa con una notificación.
@@ -97,6 +101,17 @@ Más detalle en [docs/funciones.md](docs/funciones.md).
 > Los instaladores todavía no tienen firma de código (ver [Code signing policy](#code-signing-policy)), así que Windows puede mostrar el aviso «Windows protegió tu PC». Tocá **Más información → Ejecutar de todas formas**.
 
 **Requisitos:** Windows 10 u 11 con WebView2 y [PowerShell 7](https://github.com/PowerShell/PowerShell). [Ollama](https://ollama.com), solo si querés Mahzz-AI con el modelo local.
+
+### macOS (beta)
+
+1. Bajá **[MahzzTerm.dmg](https://github.com/MateoHdzC/mahzz-term/releases/latest/download/MahzzTerm.dmg)**. Sirve para Mac con Intel y con Apple Silicon.
+2. Abrilo y arrastrá MahzzTerm a Aplicaciones.
+3. La primera vez, macOS avisa que no puede verificar la app, porque todavía no está notarizada por Apple. Andá a **Ajustes del Sistema → Privacidad y seguridad** y tocá **Abrir igualmente**. Después se abre normal y se actualiza sola.
+
+**Requisitos:** macOS 11 o posterior. Usa zsh, la shell de macOS. Los atajos usan `Cmd` donde en Windows va `Ctrl`.
+
+> [!WARNING]
+> La versión de macOS es una beta: todavía no se probó en muchas Macs. Si algo falla, [contalo en un issue](https://github.com/MateoHdzC/mahzz-term/issues).
 
 ## ⌨️ Atajos de teclado
 

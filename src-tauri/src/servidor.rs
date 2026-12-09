@@ -3,7 +3,6 @@ use std::{
     fs,
     io::{Read, Write},
     net::{TcpListener, TcpStream},
-    os::windows::process::CommandExt,
     path::{Component, Path, PathBuf},
     process::{Command, Stdio},
     sync::{Arc, Mutex, OnceLock},
@@ -16,7 +15,8 @@ use percent_encoding::percent_decode_str;
 use tauri::async_runtime::spawn_blocking;
 use url::Url;
 
-const SIN_VENTANA: u32 = 0x0800_0000;
+use crate::sistema::{ruta_nativa, SinVentana};
+
 const MAXIMO_PEDIDO: usize = 16 * 1024;
 const RUTA_CAMBIOS: &str = "/__mahzz/cambios";
 
@@ -49,13 +49,12 @@ fn raiz_git(carpeta: &Path) -> Option<PathBuf> {
         .current_dir(carpeta)
         .stdin(Stdio::null())
         .stderr(Stdio::null())
-        .creation_flags(SIN_VENTANA)
+        .sin_ventana()
         .output()
         .ok()?;
-    let texto = String::from_utf8_lossy(&salida.stdout)
-        .trim()
-        .replace('/', "\\");
-    (salida.status.success() && !texto.is_empty()).then(|| PathBuf::from(texto))
+    let texto = String::from_utf8_lossy(&salida.stdout);
+    let texto = texto.trim();
+    (salida.status.success() && !texto.is_empty()).then(|| ruta_nativa(texto))
 }
 
 fn raiz_del_proyecto(html: &Path) -> PathBuf {
@@ -316,7 +315,11 @@ mod pruebas {
 
     #[test]
     fn no_deja_salir_de_la_raiz() {
-        let raiz = Path::new("C:\\proyecto");
+        let raiz = Path::new(if cfg!(windows) {
+            "C:\\proyecto"
+        } else {
+            "/proyecto"
+        });
         assert_eq!(
             ruta_local(raiz, "/css/estilos.css"),
             Some(raiz.join("css").join("estilos.css"))

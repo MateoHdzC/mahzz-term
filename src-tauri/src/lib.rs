@@ -17,6 +17,7 @@ mod pty;
 mod registros;
 mod servidor;
 mod sesiones;
+mod sistema;
 mod tareas;
 mod ventanas;
 
@@ -42,6 +43,8 @@ pub fn quitar_integracion() {
 }
 
 pub fn iniciar() {
+    #[cfg(target_os = "macos")]
+    sistema::preparar_entorno();
     let pedido = integracion::leer_pedido(std::env::args());
     if pedido
         .as_ref()
@@ -64,6 +67,8 @@ pub fn iniciar() {
         .manage(registros::Registros::default())
         .manage(integracion::PedidoInicial(Mutex::new(pedido)))
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            sistema::menu::preparar_menu(app)?;
             if let Some(ventana) = app.get_webview_window("main") {
                 ventanas::preparar_webview(&ventana)?;
             }
@@ -117,6 +122,7 @@ pub fn iniciar() {
             explorador::leer_binario,
             documentos::documento_a_pdf,
             explorador::leer_texto,
+            explorador::mostrar_en_explorador,
             explorador::mover_rutas,
             explorador::renombrar_ruta,
             entorno::carpeta_usuario,

@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { pedirDatos } from "./dialogos";
 import { t } from "./i18n";
+import { SEPARADOR } from "./sistema";
 
 export interface Tarea {
   nombre: string;
@@ -70,5 +71,5 @@ export function estaDentro(ruta: string | null, carpeta: string): boolean {
   if (!ruta) return false;
   const a = ruta.toLowerCase().replace(/[\\/]+$/, "");
   const b = carpeta.toLowerCase().replace(/[\\/]+$/, "");
-  return a === b || a.startsWith(`${b}\\`);
+  return a === b || a.startsWith(`${b}${SEPARADOR}`);
 }

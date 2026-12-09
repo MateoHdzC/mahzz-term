@@ -6,10 +6,12 @@ Sin firma, Defender puede marcar el instalador como `Trojan:Win32/Bearfoos.A!ml`
 
 El workflow [`release.yml`](../.github/workflows/release.yml) se corre a mano desde GitHub (Actions → **Release** → **Run workflow**):
 
+Antes de todo, un runner de macOS compila el `.dmg` universal, abre la app para probarla y firma su actualización.
+
 1. Compila el `.exe` en un runner de Windows de GitHub.
 2. Lo manda a SignPath para firmarlo. **Vos aprobás el pedido** en signpath.io.
 3. Arma el instalador NSIS con ese `.exe` firmado y lo manda a firmar (segundo pedido para aprobar).
-4. Rehace la firma de actualización (`.sig`) sobre el instalador firmado y arma `latest.json` con `publicar.ps1 -SinCompilar`.
+4. Rehace la firma de actualización (`.sig`) sobre el instalador firmado y arma `latest.json` para Windows y macOS con `publicar.ps1 -SinCompilar -Mac mac`.
 5. Deja el release **en borrador**. Lo revisás y lo publicás vos.
 
 Sin las variables de SignPath, hace lo mismo pero sin firmar. Sirve para probar el workflow ya.
@@ -20,10 +22,10 @@ Sin las variables de SignPath, hace lo mismo pero sin firmar. Sirve para probar 
 2. **Secretos del repo** (GitHub → Settings → Secrets and variables → Actions → *Secrets*). Con `gh`, desde tu PC:
 
    ```powershell
-   gh secret set TAURI_SIGNING_PRIVATE_KEY -R MateoHdzC/mahzz-term < "$HOME\.tauri\mahzzterm.key"
+   Get-Content -Raw "$HOME\.tauri\mahzzterm.key" | gh secret set TAURI_SIGNING_PRIVATE_KEY -R MateoHdzC/mahzz-term
    ```
    ```powershell
-   gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD -R MateoHdzC/mahzz-term --body '""'
+   '""' | gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD -R MateoHdzC/mahzz-term
    ```
 
    La contraseña de la clave es literalmente `""` (dos comillas), igual que en `publicar.ps1`.

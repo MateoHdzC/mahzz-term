@@ -1,3 +1,4 @@
+import { NOMBRE_SHELL } from "./sistema";
 import {
   dibujarNodo,
   dividirPanel,
@@ -107,7 +108,7 @@ export class Pestana {
 
   get titulo(): string {
     if (this.tituloManual) return this.tituloManual;
-    return this.activo.programa ?? "PowerShell";
+    return this.activo.programa ?? NOMBRE_SHELL;
   }
 
   async iniciar(): Promise<void> {

@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { avisar } from "./dialogos";
 import { t } from "./i18n";
+import { esMac } from "./sistema";
 
 const PATRON =
   /https?:\/\/[^\s<>"'`)\]]+|(?:[A-Za-z]:[\\/]|\.{0,2}[\\/])?[\w.-]+(?:[\\/][\w.-]+)+(?::\d+)*|\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b/g;
@@ -38,7 +39,9 @@ export function decorarEnlaces(raiz: HTMLElement, soloWeb: boolean): void {
 }
 
 function resolverRuta(texto: string, carpeta: string | null): string {
-  const sinLinea = texto.replace(/(:\d+)+$/, "").replaceAll("/", "\\");
+  const limpia = texto.replace(/(:\d+)+$/, "");
+  if (esMac) return limpia.startsWith("/") || !carpeta ? limpia : `${carpeta}/${limpia.replace(/^\.\//, "")}`;
+  const sinLinea = limpia.replaceAll("/", "\\");
   if (/^[A-Za-z]:\\/.test(sinLinea) || !carpeta) return sinLinea;
   return `${carpeta}\\${sinLinea.replace(/^\.\\/, "")}`;
 }

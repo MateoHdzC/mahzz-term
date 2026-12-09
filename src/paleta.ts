@@ -7,6 +7,7 @@ import { carpetasRecientes, entradasHistorial, pareceSecreto } from "./historial
 import type { Panel } from "./panel";
 import { listarSecretos, revelarSecreto } from "./secretos";
 import { abrirSelector, type ItemSelector } from "./selector";
+import { conPrincipal, SEPARADOR } from "./sistema";
 
 export interface ComandoGuardado {
   id: string;
@@ -144,7 +145,7 @@ export async function abrirGuardados(api: ApiPaleta): Promise<void> {
     alTecla: (evento, item, cerrar) => {
       const guardado = lista.find((actual) => actual.id === item?.id);
       if (!guardado) return false;
-      if (evento.ctrlKey && evento.key.toLowerCase() === "e") {
+      if (conPrincipal(evento) && evento.key.toLowerCase() === "e") {
         cerrar();
         void editarGuardado(api, guardado);
         return true;
@@ -172,7 +173,7 @@ export function abrirHistorial(api: ApiPaleta): void {
     const entrada = entradas[i];
     if (vistos.has(entrada.comando)) continue;
     vistos.add(entrada.comando);
-    const carpeta = entrada.carpeta?.split("\\").filter(Boolean).at(-1);
+    const carpeta = entrada.carpeta?.split(SEPARADOR).filter(Boolean).at(-1);
     items.push({
       id: String(i),
       titulo: entrada.comando,
@@ -191,7 +192,7 @@ export function abrirHistorial(api: ApiPaleta): void {
     items,
     alCerrar: () => api.panel()?.enfocar(),
     alTecla: (evento, item, cerrar) => {
-      if (!item || !evento.ctrlKey || evento.key !== "Enter") return false;
+      if (!item || !conPrincipal(evento) || evento.key !== "Enter") return false;
       cerrar();
       if (!api.panel()?.ejecutarComando(item.titulo)) avisar(t("Esperá a que termine el comando actual"));
       return true;

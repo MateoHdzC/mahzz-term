@@ -2,7 +2,7 @@
 
 <h1 align="center">MahzzTerm</h1>
 
-<p align="center"><b>The Windows terminal built for working with AI agents.</b><br>
+<p align="center"><b>The Windows and macOS terminal built for working with AI agents.</b><br>
 Command blocks, an agents panel, its own copilot and a file viewer, all in one window.</p>
 
 <p align="center">
@@ -10,11 +10,13 @@ Command blocks, an agents panel, its own copilot and a file viewer, all in one w
   <a href="https://github.com/MateoHdzC/mahzz-term/releases"><img src="https://img.shields.io/github/downloads/MateoHdzC/mahzz-term/total?color=25b4c4" alt="Downloads"></a>
   <a href="https://github.com/MateoHdzC/mahzz-term/actions/workflows/ci.yml"><img src="https://github.com/MateoHdzC/mahzz-term/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/macOS-11%2B%20(beta)-555555" alt="macOS 11 or later (beta)">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/MateoHdzC/mahzz-term?color=17b885" alt="GPL-3.0 license"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/MateoHdzC/mahzz-term/releases/latest/download/MahzzTerm-setup.exe"><b>⬇️ Download for Windows</b></a> ·
+  <a href="https://github.com/MateoHdzC/mahzz-term/releases/latest/download/MahzzTerm.dmg"><b>🍎 Download for macOS (beta)</b></a> ·
   <a href="https://mahzzterm.xyz">🌐 mahzzterm.xyz</a> ·
   <a href="CHANGELOG.md">📝 Changelog</a> ·
   <a href="README.es.md">🗣️ Leer en español</a>
@@ -89,6 +91,8 @@ More detail in [docs/funciones.md](docs/funciones.md) (Spanish).
 
 ## 🚀 Install
 
+### Windows
+
 1. Download **[MahzzTerm-setup.exe](https://github.com/MateoHdzC/mahzz-term/releases/latest/download/MahzzTerm-setup.exe)** from the latest release.
 2. Open it. It doesn't ask for administrator rights.
 3. Done. MahzzTerm updates itself: when it opens and every 6 hours it checks for a new version and tells you with a notification.
@@ -97,6 +101,17 @@ More detail in [docs/funciones.md](docs/funciones.md) (Spanish).
 > The installers aren't code-signed yet (see [Code signing policy](#code-signing-policy)), so Windows may show a "Windows protected your PC" warning. Click **More info → Run anyway**.
 
 **Requirements:** Windows 10 or 11 with WebView2 and [PowerShell 7](https://github.com/PowerShell/PowerShell). [Ollama](https://ollama.com) only if you want Mahzz-AI with the local model.
+
+### macOS (beta)
+
+1. Download **[MahzzTerm.dmg](https://github.com/MateoHdzC/mahzz-term/releases/latest/download/MahzzTerm.dmg)**. It works on both Intel and Apple Silicon Macs.
+2. Open it and drag MahzzTerm to Applications.
+3. The first time, macOS says it can't verify the app, because it isn't notarized by Apple yet. Go to **System Settings → Privacy & Security** and click **Open Anyway**. After that it opens normally and updates itself.
+
+**Requirements:** macOS 11 or later. It uses zsh, the macOS shell. Shortcuts use `Cmd` where Windows uses `Ctrl`.
+
+> [!WARNING]
+> The macOS version is a beta: it hasn't been tested on many Macs yet. If something breaks, [open an issue](https://github.com/MateoHdzC/mahzz-term/issues).
 
 ## ⌨️ Keyboard shortcuts
 
@@ -173,7 +188,7 @@ Every push and pull request runs [CI](.github/workflows/ci.yml): formatting, cli
 
 ```powershell
 .\scripts\publicar.ps1             # build and leave the files in src-tauri/target/release/publicar
-.\scripts\publicar.ps1 -Publicar   # also create the vX.Y.Z release on GitHub
+# To publish (Windows and macOS): GitHub > Actions > Release > Run workflow
 ```
 
 It builds the signed installer and `latest.json` (used by the auto-updater). It needs the private signing key in `~\.tauri\mahzzterm.key`, which never goes into the repository. Release notes come from the version's section in `CHANGELOG.md`.

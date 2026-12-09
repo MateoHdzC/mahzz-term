@@ -33,7 +33,7 @@ function obtenerCarpetaUsuario(): Promise<string | null> {
 
 function acortarRuta(ruta: string, casa: string | null): string {
   if (ruta.startsWith("/")) {
-    const remota = ruta.replace(/^\/(home\/[^/]+|root)(?=\/|$)/, "~");
+    const remota = ruta.replace(/^\/((?:home|Users)\/[^/]+|root)(?=\/|$)/, "~");
     const tramos = remota.split("/").filter(Boolean);
     return tramos.length <= 4 ? remota : `…/${tramos.slice(-3).join("/")}`;
   }

@@ -4,6 +4,17 @@ Todas las versiones de MahzzTerm. Las fechas usan el formato año-mes-día.
 
 ## [Sin publicar]
 
+## [0.9.0] - 2026-12-09
+
+### Agregado
+- **MahzzTerm para macOS (beta).** Un solo instalador `.dmg` para Mac con Intel o Apple Silicon, desde macOS 11. Usa zsh con bloques de comandos, los atajos con Cmd, el menú de la app y el Llavero para los secretos, y se actualiza sola como en Windows. Es una beta: todavía no se probó en muchas Macs, así que puede tener fallas. La primera vez, macOS pide permiso para abrirla porque la app no está notarizada por Apple.
+- **Mostrar en el Explorador.** El clic derecho de archivos y carpetas abre el Explorador de Windows (o Finder) con ese elemento seleccionado.
+- Todos los botones con ícono muestran para qué sirven al pasar el cursor, con el estilo de la app.
+
+### Cambiado
+- La carpeta bajo el nombre de la pestaña muestra la carpeta madre y la actual, y en una conexión SSH, el servidor y su carpeta. Al pasar el cursor se ve la ruta completa.
+- Duplicar pestaña ya no ocupa un botón en la barra: está en el clic derecho de la pestaña, en la paleta y en su atajo.
+
 ## [0.8.4] - 2026-12-03
 
 ### Agregado

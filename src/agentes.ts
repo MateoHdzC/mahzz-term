@@ -5,6 +5,7 @@ import { t } from "./i18n";
 import type { Panel } from "./panel";
 import type { Pestana } from "./pestana";
 import { listarTareas, type ListaTareas, type Tarea } from "./tareas";
+import { SEPARADOR } from "./sistema";
 
 interface InfoAgente {
   nombre: string;
@@ -109,7 +110,7 @@ function tiempoDesde(momento: number): string {
 }
 
 function nombreCarpeta(carpeta: string | null): string {
-  return carpeta?.split("\\").filter(Boolean).at(-1) ?? "";
+  return carpeta?.split(SEPARADOR).filter(Boolean).at(-1) ?? "";
 }
 
 const TEXTO_ESTADO: Record<Estado, string> = {

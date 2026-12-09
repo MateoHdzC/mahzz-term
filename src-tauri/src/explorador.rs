@@ -6,13 +6,8 @@ use std::{
 
 use serde_json::{json, Value};
 use tauri::{async_runtime::spawn_blocking, ipc::Response};
-use windows::{
-    core::PCWSTR,
-    Win32::UI::Shell::{
-        SHFileOperationW, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FO_DELETE,
-        SHFILEOPSTRUCTW,
-    },
-};
+
+use crate::sistema::{dentro_de, enviar_a_papelera, mostrar_en_carpeta};
 
 const MAXIMO_TEXTO: u64 = 8 * 1024 * 1024;
 const MAXIMO_BINARIO: u64 = 200 * 1024 * 1024;
@@ -199,12 +194,6 @@ fn copiar_recursivo(origen: &Path, destino: &Path) -> std::io::Result<()> {
     }
 }
 
-fn dentro_de(ruta: &Path, carpeta: &Path) -> bool {
-    let ruta = ruta.to_string_lossy().to_lowercase();
-    let carpeta = carpeta.to_string_lossy().to_lowercase();
-    ruta == carpeta || ruta.starts_with(&format!("{}\\", carpeta.trim_end_matches('\\')))
-}
-
 #[tauri::command]
 pub async fn mover_rutas(
     rutas: Vec<String>,
@@ -261,32 +250,28 @@ pub async fn mover_rutas(
 }
 
 #[tauri::command]
+pub async fn mostrar_en_explorador(ruta: String) -> Result<(), String> {
+    spawn_blocking(move || {
+        let ruta = Path::new(&ruta);
+        if !ruta.is_absolute() {
+            return Err("Ruta inválida".to_string());
+        }
+        if ruta.symlink_metadata().is_err() {
+            return Err("El archivo ya no existe".to_string());
+        }
+        mostrar_en_carpeta(ruta)
+    })
+    .await
+    .map_err(texto_error)?
+}
+
+#[tauri::command]
 pub async fn enviar_papelera(rutas: Vec<String>) -> Result<(), String> {
     spawn_blocking(move || {
-        let mut lista: Vec<u16> = Vec::new();
-        for ruta in &rutas {
-            if !Path::new(ruta).is_absolute() {
-                return Err("Ruta inválida".to_string());
-            }
-            lista.extend(ruta.encode_utf16());
-            lista.push(0);
+        if rutas.iter().any(|ruta| !Path::new(ruta).is_absolute()) {
+            return Err("Ruta inválida".to_string());
         }
-        lista.push(0);
-        let mut operacion = SHFILEOPSTRUCTW {
-            wFunc: FO_DELETE,
-            pFrom: PCWSTR(lista.as_ptr()),
-            fFlags: (FOF_ALLOWUNDO.0 | FOF_NOCONFIRMATION.0 | FOF_SILENT.0 | FOF_NOERRORUI.0)
-                as u16,
-            ..Default::default()
-        };
-        let codigo = unsafe { SHFileOperationW(&mut operacion) };
-        if codigo != 0 || operacion.fAnyOperationsAborted.as_bool() {
-            Err(format!(
-                "Windows no pudo mandarlo a la papelera (código {codigo})"
-            ))
-        } else {
-            Ok(())
-        }
+        enviar_a_papelera(&rutas)
     })
     .await
     .map_err(texto_error)?

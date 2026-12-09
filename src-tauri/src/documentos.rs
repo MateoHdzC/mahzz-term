@@ -1,6 +1,5 @@
 use std::{
     env, fs,
-    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     thread,
@@ -10,12 +9,14 @@ use std::{
 use sha2::{Digest, Sha256};
 use tauri::async_runtime::spawn_blocking;
 
-const SIN_VENTANA: u32 = 0x0800_0000;
+use crate::sistema::SinVentana;
+
 const ESPERA_MAXIMA: Duration = Duration::from_secs(90);
 
 const WORD: &[&str] = &["doc", "docx", "docm", "rtf", "odt"];
 const PRESENTACION: &[&str] = &["ppt", "pptx", "pptm", "pps", "ppsx", "odp"];
 
+#[cfg(windows)]
 const SCRIPT_WORD: &str = r#"
 $ErrorActionPreference = 'Stop'
 $app = New-Object -ComObject Word.Application
@@ -30,6 +31,7 @@ try {
 }
 "#;
 
+#[cfg(windows)]
 const SCRIPT_PRESENTACION: &str = r#"
 $ErrorActionPreference = 'Stop'
 $app = New-Object -ComObject PowerPoint.Application
@@ -79,7 +81,7 @@ fn esperar(mut comando: Command) {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
-        .creation_flags(SIN_VENTANA)
+        .sin_ventana()
         .spawn()
     else {
         return;
@@ -94,7 +96,18 @@ fn esperar(mut comando: Command) {
     }
 }
 
-fn con_office(origen: &Path, destino: &Path, script: &str) -> bool {
+#[cfg(not(windows))]
+fn con_office(_origen: &Path, _destino: &Path, _tipo: &str) -> bool {
+    false
+}
+
+#[cfg(windows)]
+fn con_office(origen: &Path, destino: &Path, tipo: &str) -> bool {
+    let script = if WORD.contains(&tipo) {
+        SCRIPT_WORD
+    } else {
+        SCRIPT_PRESENTACION
+    };
     let mut comando = Command::new("powershell.exe");
     comando
         .args([
@@ -111,6 +124,13 @@ fn con_office(origen: &Path, destino: &Path, script: &str) -> bool {
     destino.is_file()
 }
 
+#[cfg(not(windows))]
+fn libreoffice() -> Option<PathBuf> {
+    let ruta = PathBuf::from("/Applications/LibreOffice.app/Contents/MacOS/soffice");
+    ruta.is_file().then_some(ruta)
+}
+
+#[cfg(windows)]
 fn libreoffice() -> Option<PathBuf> {
     ["ProgramFiles", "ProgramFiles(x86)"]
         .iter()
@@ -164,20 +184,16 @@ pub async fn documento_a_pdf(ruta: String) -> Result<Option<String>, String> {
             return Err("El archivo no existe".to_string());
         }
         let tipo = extension(&origen);
-        let script = if WORD.contains(&tipo.as_str()) {
-            SCRIPT_WORD
-        } else if PRESENTACION.contains(&tipo.as_str()) {
-            SCRIPT_PRESENTACION
-        } else {
+        if !WORD.contains(&tipo.as_str()) && !PRESENTACION.contains(&tipo.as_str()) {
             return Err("Este tipo de documento no se puede convertir".to_string());
-        };
+        }
         let destino = carpeta_vistas()?.join(format!("{}.pdf", clave(&origen)?));
         if destino.is_file() {
             return Ok(Some(destino.display().to_string()));
         }
         let parcial = destino.with_extension("parcial.pdf");
         let _ = fs::remove_file(&parcial);
-        if con_office(&origen, &parcial, script) || con_libreoffice(&origen, &parcial) {
+        if con_office(&origen, &parcial, &tipo) || con_libreoffice(&origen, &parcial) {
             fs::rename(&parcial, &destino).map_err(|error| error.to_string())?;
             return Ok(Some(destino.display().to_string()));
         }

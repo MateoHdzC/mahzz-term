@@ -3,6 +3,7 @@ import type { Completion, CompletionResult } from "@codemirror/autocomplete";
 import { invoke } from "@tauri-apps/api/core";
 import type { VerificadorComandos } from "./comandos";
 import { entradasHistorial } from "./historial";
+import { esMac, NOMBRE_SHELL, SEPARADOR } from "./sistema";
 
 type Generador = "ramas" | "remotos" | "scripts" | "rutas" | "hosts";
 
@@ -153,7 +154,7 @@ export class MotorAutocompletado {
       opciones.set(clave, opcion(nombre, detalle, tipo, usados.has(clave) ? 20 : 0));
     };
     for (const spec of specs.values()) agregar(spec.nombre, spec.descripcion ?? t("Programa"), "class");
-    for (const nombre of this.verificador.nombresConocidos()) agregar(nombre, "PowerShell", "function");
+    for (const nombre of this.verificador.nombresConocidos()) agregar(nombre, NOMBRE_SHELL, "function");
     for (const nombre of this.ejecutables.nombres) agregar(nombre, t("Programa"), "class");
     return [...opciones.values()];
   }
@@ -218,15 +219,15 @@ export class MotorAutocompletado {
     const options: Completion[] = lista.map(({ nombre, directorio }) => {
       const completa = `${base}${nombre}`;
       const conEspacios = /\s/.test(completa);
-      const escapada = completa.replaceAll("'", "''");
+      const escapada = completa.replaceAll("'", esMac ? "'\\''" : "''");
       const aplicar = directorio
-        ? `${conEspacios ? "'" : ""}${conEspacios ? escapada : completa}\\`
+        ? `${conEspacios ? "'" : ""}${conEspacios ? escapada : completa}${SEPARADOR}`
         : conEspacios
           ? `'${escapada}' `
           : `${completa} `;
       return {
         label: completa,
-        displayLabel: directorio ? `${nombre}\\` : nombre,
+        displayLabel: directorio ? `${nombre}${SEPARADOR}` : nombre,
         detail: directorio ? t("Carpeta") : t("Archivo"),
         type: directorio ? "namespace" : "text",
         apply: aplicar,

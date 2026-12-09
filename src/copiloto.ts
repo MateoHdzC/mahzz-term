@@ -1,6 +1,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { idiomaWeb, t } from "./i18n";
 import type { Panel } from "./panel";
+import { NOMBRE_SHELL } from "./sistema";
 
 interface Mensaje {
   role: "user" | "assistant";
@@ -328,7 +329,7 @@ export class PanelCopiloto {
       manual.className = "copiloto__manual";
       const resumen = document.createElement("summary");
       resumen.textContent = t("O instalalo a mano");
-      manual.append(resumen, this.bloqueCodigo(COMANDO_INSTALAR, "powershell"));
+      manual.append(resumen, this.bloqueCodigo(COMANDO_INSTALAR, NOMBRE_SHELL.toLowerCase()));
       extra.push(manual);
     }
 

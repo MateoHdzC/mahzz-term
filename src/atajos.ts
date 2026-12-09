@@ -1,4 +1,5 @@
 import { t } from "./i18n";
+import { esMac } from "./sistema";
 
 export type Accion =
   | "nuevaPestana"
@@ -71,7 +72,27 @@ const ATAJOS: Atajo[] = [
   ),
 ];
 
-let activos: Atajo[] = ATAJOS;
+const ATAJOS_MAC: Atajo[] = ATAJOS.map((atajo) => {
+  if (["t", "n", "w", "d"].includes(atajo.tecla)) return { ...atajo, shift: false };
+  if (atajo.accion === "dividirAbajo") return { ...atajo, tecla: "d" };
+  return atajo;
+});
+
+const PREDETERMINADOS = esMac ? ATAJOS_MAC : ATAJOS;
+
+let activos: Atajo[] = PREDETERMINADOS;
+
+function usaControl(tecla: string): boolean {
+  return !esMac || tecla === "tab";
+}
+
+function principalApretado(evento: KeyboardEvent, tecla: string): boolean {
+  return usaControl(tecla) ? evento.ctrlKey : evento.metaKey;
+}
+
+function otroApretado(evento: KeyboardEvent, tecla: string): boolean {
+  return esMac && (usaControl(tecla) ? evento.metaKey : evento.ctrlKey);
+}
 
 export const ACCIONES_EDITABLES: { accion: Accion; titulo: string }[] = [
   { accion: "nuevaPestana", titulo: t("Nueva pestaña") },
@@ -108,7 +129,7 @@ function desdeTexto(accion: Accion, combinacion: string): Atajo {
 
 export function definirAtajos(propios: Record<string, string>): void {
   const cambiadas = Object.entries(propios).map(([accion, texto]) => desdeTexto(accion as Accion, texto));
-  activos = [...ATAJOS.filter((atajo) => !(atajo.accion in propios)), ...cambiadas];
+  activos = [...PREDETERMINADOS.filter((atajo) => !(atajo.accion in propios)), ...cambiadas];
 }
 
 function aTexto(atajo: Atajo): string {
@@ -122,11 +143,11 @@ export function combinacionActual(accion: Accion): string | undefined {
 
 export function combinacionDeEvento(evento: KeyboardEvent): string | null {
   const tecla = evento.key.toLowerCase();
-  if (["control", "shift", "alt", "meta"].includes(tecla)) return null;
+  if (["control", "shift", "alt", "meta"].includes(tecla) || otroApretado(evento, tecla)) return null;
   return aTexto({
     accion: "buscar",
     tecla,
-    ctrl: evento.ctrlKey,
+    ctrl: principalApretado(evento, tecla),
     shift: evento.shiftKey,
     alt: evento.altKey,
   });
@@ -153,15 +174,20 @@ export function textoAtajo(accion: Accion): string | undefined {
   const atajo = activos.find((candidato) => candidato.accion === accion);
   if (!atajo) return undefined;
   const tecla = NOMBRES_TECLAS[atajo.tecla] ?? atajo.tecla.toUpperCase();
+  if (esMac) {
+    const principal = usaControl(atajo.tecla) ? "⌃" : "⌘";
+    return [atajo.alt && "⌥", atajo.shift && "⇧", atajo.ctrl && principal, tecla].filter(Boolean).join("");
+  }
   return [atajo.ctrl && "Ctrl", atajo.shift && "Shift", atajo.alt && "Alt", tecla].filter(Boolean).join("+");
 }
 
 export function accionDeTecla(evento: KeyboardEvent): Accion | null {
   const tecla = evento.key.toLowerCase();
+  if (otroApretado(evento, tecla)) return null;
   const atajo = activos.find(
     (candidato) =>
       candidato.tecla === tecla &&
-      Boolean(candidato.ctrl) === evento.ctrlKey &&
+      Boolean(candidato.ctrl) === principalApretado(evento, tecla) &&
       Boolean(candidato.shift) === evento.shiftKey &&
       Boolean(candidato.alt) === evento.altKey,
   );

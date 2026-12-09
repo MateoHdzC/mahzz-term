@@ -1,3 +1,5 @@
+import { teclasMac, textoMac } from "./sistema";
+
 export type Idioma = "auto" | "es" | "en";
 
 const CLAVE_IDIOMA = "mahzz-idioma";
@@ -242,7 +244,6 @@ const INGLES: Record<string, string> = {
   "Instalar": "Install",
   "Mahzz-AI, el copiloto de MahzzTerm, necesita Ollama (gratis) para correr en tu PC. ¿Querés bajarlo? Después abrí Mahzz-AI y se instala el modelo.": "Mahzz-AI, MahzzTerm's copilot, needs Ollama (free) to run on your PC. Download it? Then open Mahzz-AI and the model installs.",
   "Duplicar pestaña": "Duplicate tab",
-  "Duplicar pestaña en la misma carpeta (Ctrl+Shift+U)": "Duplicate tab in the same folder (Ctrl+Shift+U)",
   "Agrega «Abrir en MahzzTerm» al clic derecho de las carpetas y suma MahzzTerm a «Abrir con» para tus archivos. Lo podés cambiar cuando quieras en Ajustes → General.": "Adds “Open in MahzzTerm” to the folder right-click menu and MahzzTerm to “Open with” for your files. You can change it anytime in Settings → General.",
   "Sí, sumalo": "Yes, add it",
   "¿Sumamos MahzzTerm al Explorador de Windows?": "Add MahzzTerm to Windows File Explorer?",
@@ -354,6 +355,7 @@ const INGLES: Record<string, string> = {
   "Cortado: {0}": "Cut: {0}",
   "Abrir en el visor": "Open in viewer",
   "Abrir con Windows": "Open with Windows",
+  "Mostrar en el Explorador": "Show in File Explorer",
   "Cortar (Ctrl+X)": "Cut (Ctrl+X)",
   "Copiar (Ctrl+C)": "Copy (Ctrl+C)",
   "Pegar (Ctrl+V)": "Paste (Ctrl+V)",
@@ -513,7 +515,7 @@ export function idiomaWeb(): "es" | "en" {
 }
 
 export function t(texto: string, ...valores: (string | number)[]): string {
-  const base = enIngles ? (INGLES[texto] ?? texto) : texto;
+  const base = textoMac(texto, enIngles) ?? teclasMac(enIngles ? (INGLES[texto] ?? texto) : texto);
   return base.replace(/\{(\d+)\}/g, (marca, indice: string) => String(valores[Number(indice)] ?? marca));
 }
 

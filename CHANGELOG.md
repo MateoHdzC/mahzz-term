@@ -5,12 +5,17 @@ Todas las versiones de MahzzTerm. Las fechas usan el formato año-mes-día.
 ## [Sin publicar]
 
 ### Cambiado
+- La carpeta bajo el nombre de la pestaña muestra la carpeta madre y la actual, y en una conexión SSH, el servidor y su carpeta. Al pasar el cursor se ve la ruta completa.
 - Duplicar pestaña ya no ocupa un botón en la barra: está en el clic derecho de la pestaña, en la paleta y en su atajo.
 
 ### Agregado
 - **Mostrar en el Explorador.** El clic derecho de archivos y carpetas abre el Explorador de Windows (o Finder) con ese elemento seleccionado.
-- **La carpeta de trabajo en cada pestaña.** Debajo del nombre se ve la carpeta, o el servidor y su carpeta si hay una conexión SSH, para distinguir varios proyectos abiertos.
 - Todos los botones con ícono muestran para qué sirven al pasar el cursor, con el estilo de la app.
+
+## [0.8.4] - 2026-12-03
+
+### Agregado
+- Las pestañas ahora muestran la carpeta de trabajo bajo el nombre, abreviada si es larga y actualizada con cada cd.
 
 ## [0.8.3] - 2026-12-02
 

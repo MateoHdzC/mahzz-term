@@ -1,6 +1,6 @@
 [package]
 name = "mahzzterm"
-version = "0.8.3"
+version = "0.8.4"
 description = "Terminal para Windows y macOS con bloques de comandos"
 edition = "2021"
 license = "GPL-3.0-only"

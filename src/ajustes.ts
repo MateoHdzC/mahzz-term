@@ -11,6 +11,7 @@ export interface Ajustes {
   idioma: "auto" | "es" | "en";
   primerUsoHecho: boolean;
   tema: string;
+  layoutActivo: string;
   fuente: string;
   tamanoFuente: number;
   cursor: "bar" | "block" | "underline";
@@ -38,6 +39,7 @@ const VALORES_INICIALES: Ajustes = {
   idioma: "auto",
   primerUsoHecho: false,
   tema: "mahzz",
+  layoutActivo: "",
   fuente: "JetBrains Mono",
   tamanoFuente: 14,
   cursor: "bar",

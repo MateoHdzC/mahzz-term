@@ -1,0 +1,329 @@
+{
+  "nombre": "Campamento nocturno",
+  "autor": "Mateo",
+  "version": "0.2.0",
+  "descripcion": "Marcos de madera, faroles y un campamento bajo las islas flotantes.",
+  "colores": {
+    "fondo": "#120e2c",
+    "barra": "#2a1910",
+    "elevado": "#1d1636",
+    "borde": "#6b4226",
+    "texto": "#f1e8da",
+    "textoSuave": "#b9a9cc",
+    "acento": "#a45cff",
+    "acentoClaro": "#d6aaff"
+  },
+  "ansi": [
+    "#1d1636",
+    "#ff6b6b",
+    "#8fd16a",
+    "#ffc861",
+    "#7aa7ff",
+    "#c58bff",
+    "#6fd8e6",
+    "#e9dfcf",
+    "#6e5f86",
+    "#ff8f8f",
+    "#aee68d",
+    "#ffd98a",
+    "#a3c2ff",
+    "#dcb3ff",
+    "#9be8f2",
+    "#fff8ec"
+  ],
+  "fondo": {
+    "color": "#100c30"
+  },
+  "css": "layout.css",
+  "fuentes": {
+    "interfaz": {
+      "familia": "Pixelify Sans",
+      "archivo": "fuentes/PixelifySans.ttf"
+    },
+    "terminal": {
+      "familia": "VT323",
+      "archivo": "fuentes/VT323.ttf",
+      "tamano": 19
+    }
+  },
+  "escena": {
+    "imagen": "img/fondo.png",
+    "ancho": 1194,
+    "alto": 688,
+    "decoraciones": [
+      {
+        "clase": "brillo-fuego",
+        "x": 30.3,
+        "y": 84,
+        "ancho": 22,
+        "alto": 30
+      },
+      {
+        "clase": "fuego",
+        "x": 30.3,
+        "y": 85.5,
+        "ancho": 4.6,
+        "alto": 10
+      },
+      {
+        "clase": "brillo-farol",
+        "x": 19.1,
+        "y": 72.7,
+        "ancho": 9,
+        "alto": 15
+      },
+      {
+        "clase": "brillo-farol",
+        "x": 2.8,
+        "y": 76.3,
+        "ancho": 6,
+        "alto": 10
+      },
+      {
+        "clase": "brillo-farol",
+        "x": 97.3,
+        "y": 14.5,
+        "ancho": 9,
+        "alto": 15
+      },
+      {
+        "clase": "cascada",
+        "x": 72.2,
+        "y": 79.2,
+        "ancho": 1.9,
+        "alto": 14.5
+      },
+      {
+        "clase": "cascada",
+        "x": 84.2,
+        "y": 67.6,
+        "ancho": 1.2,
+        "alto": 10.2
+      },
+      {
+        "clase": "cascada",
+        "x": 77.5,
+        "y": 91.6,
+        "ancho": 1.8,
+        "alto": 5.8
+      },
+      {
+        "clase": "luna",
+        "x": 92,
+        "y": 55,
+        "ancho": 17,
+        "alto": 30
+      },
+      {
+        "clase": "ciudad",
+        "x": 71,
+        "y": 67,
+        "ancho": 12,
+        "alto": 6
+      },
+      {
+        "clase": "ciudad",
+        "x": 83,
+        "y": 58,
+        "ancho": 10,
+        "alto": 6
+      },
+      {
+        "clase": "chispa",
+        "x": 29.6,
+        "y": 80,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "chispa",
+        "x": 29.900000000000002,
+        "y": 80,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "chispa",
+        "x": 30.200000000000003,
+        "y": 80,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "chispa",
+        "x": 30.5,
+        "y": 80,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "chispa",
+        "x": 30.8,
+        "y": 80,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "chispa",
+        "x": 31.1,
+        "y": 80,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "luciernaga",
+        "x": 38,
+        "y": 78,
+        "ancho": 0.5,
+        "alto": 0.9
+      },
+      {
+        "clase": "luciernaga",
+        "x": 44,
+        "y": 72,
+        "ancho": 0.5,
+        "alto": 0.9
+      },
+      {
+        "clase": "luciernaga",
+        "x": 52,
+        "y": 84,
+        "ancho": 0.5,
+        "alto": 0.9
+      },
+      {
+        "clase": "luciernaga",
+        "x": 58,
+        "y": 76,
+        "ancho": 0.5,
+        "alto": 0.9
+      },
+      {
+        "clase": "luciernaga",
+        "x": 25,
+        "y": 66,
+        "ancho": 0.5,
+        "alto": 0.9
+      },
+      {
+        "clase": "luciernaga",
+        "x": 64,
+        "y": 86,
+        "ancho": 0.5,
+        "alto": 0.9
+      },
+      {
+        "clase": "luciernaga",
+        "x": 90,
+        "y": 84,
+        "ancho": 0.5,
+        "alto": 0.9
+      },
+      {
+        "clase": "luciernaga",
+        "x": 96,
+        "y": 78,
+        "ancho": 0.5,
+        "alto": 0.9
+      },
+      {
+        "clase": "luciernaga",
+        "x": 48,
+        "y": 62,
+        "ancho": 0.5,
+        "alto": 0.9
+      },
+      {
+        "clase": "luciernaga",
+        "x": 12,
+        "y": 60,
+        "ancho": 0.5,
+        "alto": 0.9
+      },
+      {
+        "clase": "estrella",
+        "x": 8,
+        "y": 8,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "estrella",
+        "x": 17,
+        "y": 22,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "estrella",
+        "x": 27,
+        "y": 6,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "estrella",
+        "x": 38,
+        "y": 16,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "estrella",
+        "x": 46,
+        "y": 4,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "estrella",
+        "x": 55,
+        "y": 24,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "estrella",
+        "x": 63,
+        "y": 9,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "estrella",
+        "x": 71,
+        "y": 19,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "estrella",
+        "x": 80,
+        "y": 5,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "estrella",
+        "x": 88,
+        "y": 28,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "estrella",
+        "x": 33,
+        "y": 34,
+        "ancho": 0.35,
+        "alto": 0.6
+      },
+      {
+        "clase": "estrella",
+        "x": 59,
+        "y": 38,
+        "ancho": 0.35,
+        "alto": 0.6
+      }
+    ]
+  }
+}

@@ -3947,3 +3947,169 @@ textarea.dialogo__entrada {
 .tooltip--visible {
   opacity: 1;
 }
+
+:root[data-layout-fondo] .contenido {
+  background-color: var(--layout-fondo-color, var(--fondo));
+  background-image: var(--layout-fondo);
+  background-position: var(--layout-fondo-posicion, center);
+  background-size: var(--layout-fondo-tamano, cover);
+  background-repeat: no-repeat;
+}
+
+:root[data-layout-fondo] .panel {
+  background: transparent;
+}
+
+:root[data-layout] body {
+  font-family: var(--layout-fuente-interfaz, "Segoe UI Variable Text"), "Segoe UI", sans-serif;
+}
+
+.layout-escena {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+
+.layout-escena__lienzo {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max(100cqw, calc(100cqh * var(--escena-proporcion)));
+  aspect-ratio: var(--escena-proporcion);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+}
+
+.layout-escena .deco {
+  position: absolute;
+  top: calc(var(--y) * 1%);
+  left: calc(var(--x) * 1%);
+  width: calc(var(--ancho) * 1%);
+  height: calc(var(--alto) * 1%);
+  translate: -50% -50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layout-escena *,
+  .layout-escena *::before,
+  .layout-escena *::after {
+    animation: none !important;
+  }
+}
+
+.ajuste--bloque {
+  display: block;
+}
+
+.ajuste--sin-borde {
+  border-bottom: 0;
+  padding: 0;
+}
+
+.layouts-grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.layout-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  background: var(--fondo-barra);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+
+.layout-tarjeta[data-activo] {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 1px var(--acento);
+}
+
+.layout-tarjeta__vista {
+  aspect-ratio: 16 / 9;
+  margin-bottom: 4px;
+  background: var(--fondo) center / cover no-repeat;
+  border: 1px solid var(--borde);
+  border-radius: 5px;
+  image-rendering: pixelated;
+}
+
+.layout-tarjeta__nombre {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layout-tarjeta__datos {
+  min-height: 1.4em;
+  overflow: hidden;
+  color: var(--texto-suave);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layout-tarjeta__acciones {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.layout-tarjeta__acciones .boton {
+  flex: 1;
+}
+
+.layout-tarjeta__acciones .boton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.dialogo--paquete {
+  width: min(480px, calc(100vw - 32px));
+}
+
+.dialogo--paquete .dialogo__mensaje + .dialogo__mensaje {
+  margin-top: 6px;
+}
+
+.dialogo__aviso {
+  color: var(--acento-claro, var(--acento));
+}
+
+.dialogo__archivos {
+  max-height: 180px;
+  margin: 12px 0 0;
+  padding: 6px 10px;
+  overflow: auto;
+  font-family: var(--fuente-mono);
+  font-size: 12px;
+  list-style: none;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+}
+
+.dialogo__archivos li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+}
+
+.dialogo__archivos li span:last-child {
+  flex: none;
+  color: var(--texto-suave);
+}
+
+.dialogo__nota {
+  margin-top: 10px;
+  font-size: 12px;
+}

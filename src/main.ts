@@ -19,6 +19,7 @@ import { esMac } from "./sistema";
 import { iniciarTooltips } from "./tooltips";
 import { iniciarActualizaciones } from "./actualizaciones";
 import { aplicarLogo } from "./logos";
+import { aplicarLayout, cargarLayouts } from "./layouts";
 import { aplicarTema, cargarTemas } from "./temas";
 
 const ICONO_MAXIMIZAR = "M0.5 0.5h9v9h-9z";
@@ -121,7 +122,9 @@ async function iniciar(): Promise<void> {
   let gestor: GestorPestanas | null = null;
   try {
     await cargarAjustes();
-    await cargarTemas();
+    await Promise.all([cargarTemas(), cargarLayouts()]);
+    aplicarTema();
+    await aplicarLayout();
     aplicarTema();
     aplicarLogo();
     definirAtajos(ajustes().atajos);
@@ -138,6 +141,11 @@ async function iniciar(): Promise<void> {
     gestor = creado;
     alCambiarAjustes(() => {
       aplicarTema();
+      void aplicarLayout().then((cambio) => {
+        if (!cambio) return;
+        aplicarTema();
+        creado.aplicarAjustes();
+      });
       aplicarLogo();
       definirAtajos(ajustes().atajos);
       creado.aplicarAjustes();

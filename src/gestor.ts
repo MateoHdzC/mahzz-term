@@ -31,6 +31,7 @@ import {
   type TareaCreada,
 } from "./tareas";
 import { elegirSesion, listarSesiones, prepararParaReanudar, type SesionGuardada } from "./sesiones";
+import { siguienteLayout } from "./layouts";
 import { esMac, SEPARADOR } from "./sistema";
 
 const COLORES: ColorMenu[] = [
@@ -895,6 +896,9 @@ export class GestorPestanas {
         break;
       case "alternarAgentes":
         this.agentes.alternar();
+        break;
+      case "siguienteLayout":
+        void siguienteLayout();
         break;
       case "alternarMahzz":
         this.copiloto.alternar();

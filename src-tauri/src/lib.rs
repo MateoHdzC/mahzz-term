@@ -12,6 +12,7 @@ mod integracion;
 mod logo;
 mod mahzz;
 mod mcp;
+mod paquetes;
 mod procesos;
 mod pty;
 mod registros;
@@ -58,6 +59,7 @@ pub fn iniciar() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .register_uri_scheme_protocol(paquetes::PROTOCOLO, paquetes::servir)
         .manage(Sesiones::default())
         .manage(Traspasos::default())
         .manage(Versiones::default())
@@ -101,6 +103,7 @@ pub fn iniciar() {
             ajustes::listar_secretos,
             ajustes::revelar_secreto,
             archivos::elegir_carpeta,
+            paquetes::listar_layouts,
             archivos::guardar_salida,
             cambios::aceptar_cambio,
             cambios::diff_cambio,

@@ -29,6 +29,7 @@ export type Accion =
   | "reanudarSesion"
   | "buscarLogs"
   | "nuevaTarea"
+  | "siguienteLayout"
   | `irPestana${number}`;
 
 interface Atajo {
@@ -67,6 +68,7 @@ const ATAJOS: Atajo[] = [
   { accion: "alternarAgentes", tecla: "a", ctrl: true, shift: true },
   { accion: "alternarMahzz", tecla: "m", ctrl: true, shift: true },
   { accion: "buscarLogs", tecla: "f", ctrl: true, shift: true },
+  { accion: "siguienteLayout", tecla: "l", ctrl: true, shift: true },
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(
     (numero): Atajo => ({ accion: `irPestana${numero}`, tecla: String(numero), ctrl: true }),
   ),
@@ -113,6 +115,7 @@ export const ACCIONES_EDITABLES: { accion: Accion; titulo: string }[] = [
   { accion: "alternarMahzz", titulo: t("Abrir Mahzz-AI") },
   { accion: "reanudarSesion", titulo: t("Reanudar una sesión anterior") },
   { accion: "buscarLogs", titulo: t("Buscar en todos los logs") },
+  { accion: "siguienteLayout", titulo: t("Cambiar de layout") },
   { accion: "nuevaTarea", titulo: t("Nueva tarea en paralelo para un agente") },
 ];
 

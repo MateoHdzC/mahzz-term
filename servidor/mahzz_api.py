@@ -12,11 +12,15 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 AUTORIZAR = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN = "https://oauth2.googleapis.com/token"
 PERMISOS = "openid email profile https://www.googleapis.com/auth/drive.appdata"
+PERMISOS_WEB = "openid email profile"
+EMISORES = ("accounts.google.com", "https://accounts.google.com")
+COOKIE_LOGIN = "mahzz_login"
 
 VIDA_ESTADO = 10 * 60
 VIDA_CODIGO = 60
@@ -24,6 +28,7 @@ MAX_CUERPO = 16 * 1024
 LIMITE_POR_MINUTO = 30
 
 BASE64URL = re.compile(r"^[A-Za-z0-9_-]{32,128}$")
+VOLVER_VALIDO = re.compile(r"^/(?!/)[A-Za-z0-9/_\-.~?=&%]{0,200}$")
 
 
 def b64url(datos: bytes) -> str:
@@ -41,6 +46,8 @@ class Config:
         self.secret = entorno.get("GOOGLE_CLIENT_SECRET", "")
         self.base = entorno.get("BASE_URL", "https://mahzzterm.xyz").rstrip("/")
         self.puerto = int(entorno.get("PUERTO", "8080"))
+        self.clave_interna = entorno.get("CLAVE_INTERNA", "")
+        self.galeria = entorno.get("GALERIA_INTERNA", "http://mahzz-galeria:8081").rstrip("/")
         if not self.cliente or not self.secret:
             raise SystemExit("Faltan GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET")
 
@@ -122,7 +129,45 @@ def pedir_a_google(campos: dict[str, str]) -> tuple[int, dict]:
             return error.code, {"error": "respuesta_invalida"}
 
 
-def crear_manejador(config: Config, estado: Estado, google=pedir_a_google):
+def leer_id_token(id_token: str, cliente: str) -> dict | None:
+    partes = id_token.split(".")
+    if len(partes) != 3:
+        return None
+    try:
+        datos = json.loads(b64url_a_bytes(partes[1]))
+    except (ValueError, json.JSONDecodeError):
+        return None
+    if not isinstance(datos, dict):
+        return None
+    if datos.get("iss") not in EMISORES or datos.get("aud") != cliente or datos.get("exp", 0) < time.time():
+        return None
+    if not datos.get("sub") or datos.get("email_verified") is not True:
+        return None
+    return {
+        "sub": str(datos["sub"]),
+        "mail": str(datos.get("email", ""))[:320],
+        "nombre": str(datos.get("name", ""))[:200],
+        "foto": str(datos.get("picture", ""))[:1000],
+    }
+
+
+def avisar_galeria(url: str, clave: str, persona: dict) -> tuple[int, dict]:
+    pedido = urllib.request.Request(url + "/interno/entrar", data=json.dumps(persona).encode(), method="POST")
+    pedido.add_header("Content-Type", "application/json")
+    pedido.add_header("X-Clave-Interna", clave)
+    try:
+        with urllib.request.urlopen(pedido, timeout=10) as respuesta:
+            return respuesta.status, json.loads(respuesta.read())
+    except urllib.error.HTTPError as error:
+        try:
+            return error.code, json.loads(error.read())
+        except json.JSONDecodeError:
+            return error.code, {}
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+        return 502, {}
+
+
+def crear_manejador(config: Config, estado: Estado, google=pedir_a_google, galeria=avisar_galeria):
     class Manejador(BaseHTTPRequestHandler):
         server_version = "mahzz-api"
         sys_version = ""
@@ -142,9 +187,11 @@ def crear_manejador(config: Config, estado: Estado, google=pedir_a_google):
             self.end_headers()
             self.wfile.write(datos)
 
-        def redirigir(self, destino: str) -> None:
+        def redirigir(self, destino: str, cookies: tuple[str, ...] = ()) -> None:
             self.send_response(302)
             self.send_header("Location", destino)
+            for cookie in cookies:
+                self.send_header("Set-Cookie", cookie)
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -171,6 +218,8 @@ def crear_manejador(config: Config, estado: Estado, google=pedir_a_google):
                 return self.empezar(consulta)
             if url.path == "/api/auth/google/callback":
                 return self.volver_de_google(consulta)
+            if url.path == "/api/auth/web":
+                return self.empezar_web(consulta)
             self.json(404, {"error": "no_existe"})
 
         def do_POST(self):
@@ -212,10 +261,80 @@ def crear_manejador(config: Config, estado: Estado, google=pedir_a_google):
             )
             self.redirigir(destino)
 
+        def empezar_web(self, consulta: dict) -> None:
+            if not config.clave_interna:
+                return self.json(503, {"error": "login_web_apagado"})
+            if not estado.permitir(self.ip()):
+                return self.json(429, {"error": "demasiados_pedidos"})
+            volver = consulta.get("volver", "")
+            nonce = secrets.token_urlsafe(24)
+            firmado = estado.firmar(
+                {
+                    "web": True,
+                    "nonce": nonce,
+                    "volver": volver if VOLVER_VALIDO.match(volver) else "",
+                    "vence": time.time() + VIDA_ESTADO,
+                }
+            )
+            destino = AUTORIZAR + "?" + urllib.parse.urlencode(
+                {
+                    "client_id": config.cliente,
+                    "redirect_uri": config.redireccion,
+                    "response_type": "code",
+                    "scope": PERMISOS_WEB,
+                    "state": firmado,
+                    "prompt": "select_account",
+                }
+            )
+            cookie = f"{COOKIE_LOGIN}={nonce}; Path=/api/auth; Max-Age={VIDA_ESTADO}; HttpOnly; Secure; SameSite=Lax"
+            self.redirigir(destino, (cookie,))
+
+        def volver_web(self, consulta: dict, datos: dict) -> None:
+            sin_cookie = f"{COOKIE_LOGIN}=; Path=/api/auth; Max-Age=0; HttpOnly; Secure; SameSite=Lax"
+
+            def fallar(motivo: str) -> None:
+                self.redirigir(f"{config.base}/entrar/?" + urllib.parse.urlencode({"error": motivo}), (sin_cookie,))
+
+            galletas = SimpleCookie()
+            try:
+                galletas.load(self.headers.get("Cookie", ""))
+            except Exception:
+                pass
+            guardada = galletas.get(COOKIE_LOGIN)
+            if guardada is None or not hmac.compare_digest(guardada.value, datos.get("nonce", "")):
+                return fallar("login_vencido")
+            if "code" not in consulta:
+                return fallar("cancelado")
+            codigo_http, tokens = google(
+                {
+                    "client_id": config.cliente,
+                    "client_secret": config.secret,
+                    "code": consulta["code"],
+                    "grant_type": "authorization_code",
+                    "redirect_uri": config.redireccion,
+                }
+            )
+            persona = leer_id_token(str(tokens.get("id_token", "")), config.cliente) if codigo_http == 200 else None
+            if persona is None:
+                print(f"Login web rechazado: {codigo_http}", flush=True)
+                return fallar("google_rechazo")
+            codigo_galeria, respuesta = galeria(config.galeria, config.clave_interna, persona)
+            if codigo_galeria == 409:
+                return fallar(str(respuesta.get("error", "cuenta_borrada"))[:40])
+            if codigo_galeria != 200 or not isinstance(respuesta.get("codigo"), str):
+                print(f"La galería no respondió bien: {codigo_galeria}", flush=True)
+                return fallar("galeria_caida")
+            parametros = {"codigo": respuesta["codigo"]}
+            if datos.get("volver"):
+                parametros["volver"] = datos["volver"]
+            self.redirigir(f"{config.base}/api/galeria/entrar?" + urllib.parse.urlencode(parametros), (sin_cookie,))
+
         def volver_de_google(self, consulta: dict) -> None:
             datos = estado.verificar(consulta.get("state", ""))
             if datos is None:
                 return self.json(400, {"error": "login_vencido"})
+            if datos.get("web"):
+                return self.volver_web(consulta, datos)
             app = f"http://127.0.0.1:{datos['puerto']}/"
             if "code" not in consulta:
                 error = consulta.get("error", "cancelado")

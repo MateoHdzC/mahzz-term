@@ -132,5 +132,149 @@ class PruebasLogin(unittest.TestCase):
         self.assertEqual(codigos[-1], 429)
 
 
+def id_token(**cambios):
+    datos = {
+        "iss": "https://accounts.google.com",
+        "aud": "cliente",
+        "exp": 4_000_000_000,
+        "sub": "g-123",
+        "email": "mateo@ejemplo.com",
+        "email_verified": True,
+        "name": "Mateo",
+        "picture": "https://foto",
+    }
+    datos.update(cambios)
+    return "cabecera." + b64url(json.dumps(datos).encode()) + ".firma"
+
+
+class PruebasLoginWeb(unittest.TestCase):
+    def setUp(self):
+        self.token = id_token()
+        self.respuesta_galeria = (200, {"codigo": "codigo-galeria"})
+        self.avisos = []
+
+        def google_falso(campos):
+            if campos.get("code") == "codigo-bueno":
+                return 200, {"access_token": "acceso", "id_token": self.token}
+            return 400, {"error": "invalid_grant"}
+
+        def galeria_falsa(url, clave, persona):
+            self.avisos.append((url, clave, persona))
+            return self.respuesta_galeria
+
+        self.entorno = {
+            "GOOGLE_CLIENT_ID": "cliente",
+            "GOOGLE_CLIENT_SECRET": "secreto",
+            "BASE_URL": "https://ejemplo.test",
+            "CLAVE_INTERNA": "clave-123",
+            "GALERIA_INTERNA": "http://galeria:8081",
+        }
+        self.servidor = self.levantar(self.entorno, google_falso, galeria_falsa)
+        self.base = f"http://127.0.0.1:{self.servidor.server_address[1]}"
+
+    def levantar(self, entorno, google, galeria):
+        servidor = ThreadingHTTPServer(
+            ("127.0.0.1", 0), mahzz_api.crear_manejador(mahzz_api.Config(entorno), mahzz_api.Estado(), google, galeria)
+        )
+        threading.Thread(target=servidor.serve_forever, daemon=True).start()
+        self.addCleanup(servidor.server_close)
+        self.addCleanup(servidor.shutdown)
+        return servidor
+
+    def get(self, ruta, cookie=None):
+        pedido = urllib.request.Request(self.base + ruta)
+        if cookie:
+            pedido.add_header("Cookie", cookie)
+        try:
+            return abrir(pedido)
+        except urllib.error.HTTPError as error:
+            return error
+
+    def empezar(self, volver="/u/alguien"):
+        respuesta = self.get("/api/auth/web?" + urllib.parse.urlencode({"volver": volver}))
+        self.assertEqual(respuesta.status, 302)
+        destino = urllib.parse.urlsplit(respuesta.headers["Location"])
+        cookie = respuesta.headers["Set-Cookie"].split(";")[0]
+        return dict(urllib.parse.parse_qsl(destino.query)), cookie, respuesta.headers["Set-Cookie"]
+
+    def volver(self, state, cookie, code="codigo-bueno"):
+        consulta = {"state": state}
+        if code:
+            consulta["code"] = code
+        respuesta = self.get("/api/auth/google/callback?" + urllib.parse.urlencode(consulta), cookie)
+        self.assertEqual(respuesta.status, 302)
+        destino = urllib.parse.urlsplit(respuesta.headers["Location"])
+        return destino, dict(urllib.parse.parse_qsl(destino.query))
+
+    def test_flujo_completo(self):
+        a_google, cookie, cabecera = self.empezar()
+        self.assertEqual(a_google["scope"], "openid email profile")
+        self.assertEqual(a_google["prompt"], "select_account")
+        self.assertNotIn("access_type", a_google)
+        for parte in ("HttpOnly", "Secure", "SameSite=Lax", "Path=/api/auth"):
+            self.assertIn(parte, cabecera)
+
+        destino, consulta = self.volver(a_google["state"], cookie)
+        self.assertEqual(f"{destino.scheme}://{destino.netloc}{destino.path}", "https://ejemplo.test/api/galeria/entrar")
+        self.assertEqual(consulta, {"codigo": "codigo-galeria", "volver": "/u/alguien"})
+        url, clave, persona = self.avisos[0]
+        self.assertEqual((url, clave), ("http://galeria:8081", "clave-123"))
+        self.assertEqual(persona, {"sub": "g-123", "mail": "mateo@ejemplo.com", "nombre": "Mateo", "foto": "https://foto"})
+
+    def error_de(self, destino, consulta):
+        self.assertEqual(destino.path, "/entrar/")
+        return consulta["error"]
+
+    def test_sin_cookie_o_con_otra(self):
+        a_google, _, _ = self.empezar()
+        self.assertEqual(self.error_de(*self.volver(a_google["state"], None)), "login_vencido")
+        self.assertEqual(self.error_de(*self.volver(a_google["state"], "mahzz_login=otra")), "login_vencido")
+        self.assertEqual(self.avisos, [])
+
+    def test_cancelado_en_google(self):
+        a_google, cookie, _ = self.empezar()
+        self.assertEqual(self.error_de(*self.volver(a_google["state"], cookie, code=None)), "cancelado")
+
+    def test_id_token_que_no_sirve(self):
+        for cambios in (
+            {"aud": "otro-cliente"},
+            {"iss": "https://malo.com"},
+            {"exp": 1},
+            {"email_verified": False},
+            {"sub": ""},
+        ):
+            self.token = id_token(**cambios)
+            a_google, cookie, _ = self.empezar()
+            self.assertEqual(self.error_de(*self.volver(a_google["state"], cookie)), "google_rechazo", cambios)
+        self.token = "no-es-un-jwt"
+        a_google, cookie, _ = self.empezar()
+        self.assertEqual(self.error_de(*self.volver(a_google["state"], cookie)), "google_rechazo")
+        self.assertEqual(self.avisos, [])
+
+    def test_galeria_caida_o_cuenta_borrada(self):
+        self.respuesta_galeria = (502, {})
+        a_google, cookie, _ = self.empezar()
+        self.assertEqual(self.error_de(*self.volver(a_google["state"], cookie)), "galeria_caida")
+        self.respuesta_galeria = (409, {"error": "cuenta_borrada"})
+        a_google, cookie, _ = self.empezar()
+        self.assertEqual(self.error_de(*self.volver(a_google["state"], cookie)), "cuenta_borrada")
+
+    def test_volver_a_otro_sitio_se_descarta(self):
+        for volver in ("//malo.com", "https://malo.com", "/\malo.com"):
+            a_google, cookie, _ = self.empezar(volver)
+            _, consulta = self.volver(a_google["state"], cookie)
+            self.assertNotIn("volver", consulta, volver)
+
+    def test_apagado_sin_clave_interna(self):
+        entorno = {**self.entorno, "CLAVE_INTERNA": ""}
+        servidor = self.levantar(entorno, lambda campos: (400, {}), lambda *a: (500, {}))
+        self.base = f"http://127.0.0.1:{servidor.server_address[1]}"
+        self.assertEqual(self.get("/api/auth/web").status, 503)
+
+    def test_leer_id_token_directo(self):
+        self.assertIsNotNone(mahzz_api.leer_id_token(id_token(), "cliente"))
+        self.assertIsNone(mahzz_api.leer_id_token(id_token(email_verified="true"), "cliente"))
+
+
 if __name__ == "__main__":
     unittest.main()

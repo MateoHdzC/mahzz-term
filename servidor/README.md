@@ -22,6 +22,7 @@ App ──POST /api/auth/renovar (refresh_token)──────────�
 | `GET /api/auth/google/callback` | Vuelta de Google; redirige a `127.0.0.1:puerto` |
 | `POST /api/auth/canjear` `{codigo, verificador}` | Entrega los tokens una sola vez |
 | `POST /api/auth/renovar` `{refresh_token}` | Acceso nuevo |
+| `GET /api/auth/web?volver` | Login de la web: va a Google y, a la vuelta, pide a `mahzz-galeria` un código para abrir la sesión |
 
 ## Configuración (una sola vez)
 
@@ -32,6 +33,7 @@ App ──POST /api/auth/renovar (refresh_token)──────────�
    GOOGLE_CLIENT_ID=...
    GOOGLE_CLIENT_SECRET=...
    BASE_URL=https://mahzzterm.xyz
+   CLAVE_INTERNA=...   # la misma que en mahzz-galeria; sin ella, el login web queda apagado
    ```
 3. En el `Caddyfile`, dentro del bloque `mahzzterm.xyz`:
    ```

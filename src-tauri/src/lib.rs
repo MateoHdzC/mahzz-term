@@ -8,6 +8,7 @@ mod entorno;
 mod explorador;
 mod ganchos;
 mod google;
+mod instalador;
 mod integracion;
 mod logo;
 mod mahzz;
@@ -104,6 +105,10 @@ pub fn iniciar() {
             ajustes::revelar_secreto,
             archivos::elegir_carpeta,
             paquetes::listar_layouts,
+            instalador::elegir_paquete,
+            instalador::revisar_layout,
+            instalador::instalar_layout,
+            instalador::quitar_layout,
             archivos::guardar_salida,
             cambios::aceptar_cambio,
             cambios::diff_cambio,

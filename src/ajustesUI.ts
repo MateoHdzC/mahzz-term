@@ -4,6 +4,7 @@ import { ajustes, cambiarAjustes, LOGOS, type Ajustes } from "./ajustes";
 import { ACCIONES_EDITABLES, combinacionActual, combinacionDeEvento, textoAtajo } from "./atajos";
 import { abrirMenu, avisar, confirmar } from "./dialogos";
 import { t } from "./i18n";
+import { instalarLayout, listaLayouts, quitarLayout, usarLayout, vistaPrevia, type Layout } from "./layouts";
 import { nombreLogo, rutaLogo } from "./logos";
 import { borrarSecreto, listarSecretos } from "./secretos";
 import {
@@ -281,8 +282,60 @@ function selectorLogo(): HTMLElement {
   return grupo;
 }
 
-function seccionApariencia(): HTMLElement[] {
+function tarjetaLayout(layout: Layout | null, redibujar: () => void): HTMLElement {
+  const activo = (layout?.id ?? "") === ajustes().layoutActivo;
+  const tarjeta = document.createElement("div");
+  tarjeta.className = "layout-tarjeta";
+  tarjeta.toggleAttribute("data-activo", activo);
+
+  const vista = document.createElement("div");
+  vista.className = "layout-tarjeta__vista";
+  const imagen = layout ? vistaPrevia(layout) : undefined;
+  if (imagen) vista.style.backgroundImage = `url("${imagen}")`;
+  if (layout?.colores?.fondo) vista.style.backgroundColor = layout.colores.fondo;
+
+  const nombre = document.createElement("div");
+  nombre.className = "layout-tarjeta__nombre";
+  nombre.textContent = layout ? layout.nombre : t("Por defecto");
+  const datos = document.createElement("div");
+  datos.className = "layout-tarjeta__datos";
+  datos.textContent = layout
+    ? [layout.autor, layout.version ? `v${layout.version}` : ""].filter(Boolean).join(" · ")
+    : t("Tus ajustes, sin layout");
+
+  const acciones = document.createElement("div");
+  acciones.className = "layout-tarjeta__acciones";
+  const usar = boton(activo ? t("En uso") : t("Usar"), () => void usarLayout(layout?.id ?? "").then(redibujar));
+  usar.disabled = activo;
+  acciones.append(usar);
+  if (layout) {
+    acciones.append(
+      boton(t("Quitar"), () => void quitarLayout(layout).then((quitado) => quitado && redibujar()), "boton boton--peligro"),
+    );
+  }
+  tarjeta.append(vista, nombre, datos, acciones);
+  return tarjeta;
+}
+
+function bloqueLayouts(redibujar: () => void): HTMLElement {
+  const bloque = document.createElement("div");
+  bloque.className = "ajuste ajuste--bloque";
+  const encabezado = fila(
+    t("Layout"),
+    boton(t("Instalar desde .zip…"), () => void instalarLayout().then((instalado) => instalado && redibujar()), "boton boton--principal"),
+    t("Un layout cambia colores, fuentes, fondo y la forma de la app. Se instala desde un .zip y no ejecuta código."),
+  );
+  encabezado.classList.add("ajuste--sin-borde");
+  const grilla = document.createElement("div");
+  grilla.className = "layouts-grilla";
+  grilla.append(tarjetaLayout(null, redibujar), ...listaLayouts().map((layout) => tarjetaLayout(layout, redibujar)));
+  bloque.append(encabezado, grilla);
+  return bloque;
+}
+
+function seccionApariencia(redibujar: () => void): HTMLElement[] {
   return [
+    bloqueLayouts(redibujar),
     fila(t("Logo"), selectorLogo(), t("Se ve en la barra de la app, la barra de tareas y Alt+Tab. Con el tema MahzzTerm, los colores de la app siguen al logo.")),
     fila(
       t("Estilo de la interfaz"),
@@ -497,7 +550,7 @@ export function abrirAjustes(inicial: SeccionAjustes, alCerrar: () => void): voi
     const redibujar = () => void dibujar();
     const elementos =
       actual === "general" ? seccionGeneral()
-      : actual === "apariencia" ? seccionApariencia()
+      : actual === "apariencia" ? seccionApariencia(redibujar)
       : actual === "temas" ? seccionTemas(redibujar)
       : actual === "terminal" ? seccionTerminal()
       : actual === "atajos" ? seccionAtajos(redibujar)

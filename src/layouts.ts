@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ajustes, cambiarAjustes } from "./ajustes";
-import { avisar } from "./dialogos";
+import { avisar, confirmar } from "./dialogos";
 import { t } from "./i18n";
 import { esMac } from "./sistema";
 import { CLAVES_COLOR, type ClaveColor, type Tema } from "./temas";
@@ -271,4 +271,160 @@ export async function siguienteLayout(): Promise<void> {
   const siguiente = ids[(ids.indexOf(ajustes().layoutActivo) + 1) % ids.length] ?? "";
   await usarLayout(siguiente);
   avisar(`${t("Layout")}: ${layoutActual()?.nombre ?? t("Por defecto")}`);
+}
+
+interface RevisionLayout {
+  id: string;
+  nombre: string;
+  autor?: string;
+  version?: string;
+  descripcion?: string;
+  archivos: { ruta: string; tamano: number }[];
+  tamano: number;
+  reemplaza: boolean;
+}
+
+export function vistaPrevia(layout: Layout): string | undefined {
+  const imagen = layout.escena?.imagen ?? layout.fondo?.imagen;
+  return imagen ? urlArchivo(layout, imagen) : undefined;
+}
+
+function tamanoLegible(bytes: number): string {
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function mostrarRevision(revision: RevisionLayout): Promise<boolean> {
+  return new Promise((resolver) => {
+    const dialogo = document.createElement("dialog");
+    dialogo.className = "dialogo dialogo--paquete";
+
+    const titulo = document.createElement("h2");
+    titulo.className = "dialogo__titulo";
+    titulo.textContent = `${t("Instalar layout")}: ${revision.nombre}`;
+
+    const datos = document.createElement("p");
+    datos.className = "dialogo__mensaje";
+    datos.textContent = [
+      revision.autor ? `${t("Autor")}: ${revision.autor}` : "",
+      revision.version ? `v${revision.version}` : "",
+      `${revision.archivos.length} ${t("archivos")} · ${tamanoLegible(revision.tamano)}`,
+    ].filter(Boolean).join(" · ");
+
+    const elementos: HTMLElement[] = [titulo, datos];
+    if (revision.descripcion) {
+      const descripcion = document.createElement("p");
+      descripcion.className = "dialogo__mensaje";
+      descripcion.textContent = revision.descripcion;
+      elementos.push(descripcion);
+    }
+    if (revision.reemplaza) {
+      const aviso = document.createElement("p");
+      aviso.className = "dialogo__mensaje dialogo__aviso";
+      aviso.textContent = t("Ya tenés un layout con este id. Se va a reemplazar.");
+      elementos.push(aviso);
+    }
+
+    const lista = document.createElement("ul");
+    lista.className = "dialogo__archivos";
+    for (const archivo of revision.archivos) {
+      const item = document.createElement("li");
+      const ruta = document.createElement("span");
+      ruta.textContent = archivo.ruta;
+      const tamano = document.createElement("span");
+      tamano.textContent = tamanoLegible(archivo.tamano);
+      item.append(ruta, tamano);
+      lista.append(item);
+    }
+    const nota = document.createElement("p");
+    nota.className = "dialogo__mensaje dialogo__nota";
+    nota.textContent = t("Los layouts solo traen colores, fuentes, imágenes y CSS. No ejecutan código.");
+    elementos.push(lista, nota);
+
+    const cancelar = document.createElement("button");
+    cancelar.type = "button";
+    cancelar.className = "boton";
+    cancelar.textContent = t("Cancelar");
+    const aceptar = document.createElement("button");
+    aceptar.type = "button";
+    aceptar.className = "boton boton--principal";
+    aceptar.textContent = revision.reemplaza ? t("Reemplazar") : t("Instalar");
+    const acciones = document.createElement("div");
+    acciones.className = "dialogo__acciones";
+    acciones.append(cancelar, aceptar);
+    dialogo.append(...elementos, acciones);
+
+    let resultado = false;
+    cancelar.addEventListener("click", () => dialogo.close());
+    aceptar.addEventListener("click", () => {
+      resultado = true;
+      dialogo.close();
+    });
+    dialogo.addEventListener("close", () => {
+      dialogo.remove();
+      resolver(resultado);
+    });
+    document.body.append(dialogo);
+    dialogo.showModal();
+    aceptar.focus();
+  });
+}
+
+function mostrarError(mensaje: string): Promise<void> {
+  return new Promise((resolver) => {
+    const dialogo = document.createElement("dialog");
+    dialogo.className = "dialogo";
+    const titulo = document.createElement("h2");
+    titulo.className = "dialogo__titulo";
+    titulo.textContent = t("No se pudo instalar el layout");
+    const texto = document.createElement("p");
+    texto.className = "dialogo__mensaje";
+    texto.textContent = mensaje;
+    const cerrar = document.createElement("button");
+    cerrar.type = "button";
+    cerrar.className = "boton";
+    cerrar.textContent = t("Cerrar");
+    const acciones = document.createElement("div");
+    acciones.className = "dialogo__acciones";
+    acciones.append(cerrar);
+    dialogo.append(titulo, texto, acciones);
+    cerrar.addEventListener("click", () => dialogo.close());
+    dialogo.addEventListener("close", () => {
+      dialogo.remove();
+      resolver();
+    });
+    document.body.append(dialogo);
+    dialogo.showModal();
+    cerrar.focus();
+  });
+}
+
+export async function instalarLayout(): Promise<boolean> {
+  const ruta = await invoke<string | null>("elegir_paquete");
+  if (!ruta) return false;
+  try {
+    const revision = await invoke<RevisionLayout>("revisar_layout", { ruta });
+    if (!(await mostrarRevision(revision))) return false;
+    const id = await invoke<string>("instalar_layout", { ruta });
+    await cargarLayouts();
+    aplicado = null;
+    await usarLayout(id);
+    avisar(`${t("Layout instalado")}: ${layoutActual()?.nombre ?? id}`);
+    return true;
+  } catch (error) {
+    await mostrarError(String(error));
+    return false;
+  }
+}
+
+export async function quitarLayout(layout: Layout): Promise<boolean> {
+  if (!(await confirmar(t("¿Quitar este layout?"), layout.nombre, t("Quitar")))) return false;
+  try {
+    await invoke("quitar_layout", { id: layout.id });
+  } catch (error) {
+    avisar(String(error));
+    return false;
+  }
+  await cargarLayouts();
+  if (ajustes().layoutActivo === layout.id) await usarLayout("");
+  return true;
 }

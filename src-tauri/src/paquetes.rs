@@ -11,13 +11,13 @@ pub(crate) const PROTOCOLO: &str = "mahzz-paquete";
 const TIPOS: &[&str] = &["layouts"];
 const TOPE_MANIFIESTO: u64 = 256 * 1024;
 
-fn carpeta_tipo(app: &AppHandle, tipo: &str) -> Result<PathBuf, String> {
+pub(crate) fn carpeta_tipo(app: &AppHandle, tipo: &str) -> Result<PathBuf, String> {
     let carpeta = carpeta_datos(app)?.join(tipo);
     fs::create_dir_all(&carpeta).map_err(|error| error.to_string())?;
     Ok(carpeta)
 }
 
-fn id_valido(id: &str) -> bool {
+pub(crate) fn id_valido(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 64
         && id

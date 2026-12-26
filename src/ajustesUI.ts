@@ -1,7 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { actualizacionPendiente, buscarActualizacion, instalarActualizacion } from "./actualizaciones";
+import { borrarActividad } from "./actividad";
+import { dibujarActividad } from "./actividadUI";
 import { ajustes, cambiarAjustes, LOGOS, type Ajustes } from "./ajustes";
 import { ACCIONES_EDITABLES, combinacionActual, combinacionDeEvento, textoAtajo } from "./atajos";
+import { alCambiarCuenta, perfilActual } from "./cuenta";
 import { abrirMenu, avisar, confirmar } from "./dialogos";
 import { t } from "./i18n";
 import { nombreLogo, rutaLogo } from "./logos";
@@ -20,10 +23,11 @@ import {
 } from "./temas";
 import { esMac } from "./sistema";
 
-export type SeccionAjustes = "general" | "apariencia" | "temas" | "terminal" | "atajos" | "secretos";
+export type SeccionAjustes = "general" | "actividad" | "apariencia" | "temas" | "terminal" | "atajos" | "secretos";
 
 export const SECCIONES: { id: SeccionAjustes; titulo: string }[] = [
   { id: "general", titulo: t("General") },
+  { id: "actividad", titulo: t("Actividad") },
   { id: "apariencia", titulo: t("Apariencia") },
   { id: "temas", titulo: t("Temas") },
   { id: "terminal", titulo: t("Terminal") },
@@ -251,6 +255,36 @@ function seccionGeneral(): HTMLElement[] {
           ),
         ]),
     filaLicencia(),
+  ];
+}
+
+async function seccionActividad(redibujar: () => void): Promise<HTMLElement[]> {
+  const mapa = await dibujarActividad(lista);
+  if (!perfilActual()) return [mapa];
+  return [
+    mapa,
+    fila(
+      t("Registrar mi actividad"),
+      interruptor("registrarActividad"),
+      t("Guarda cuánto tiempo usás MahzzTerm y cuántos comandos corrés, nunca cuáles. Queda en tu PC y en tu Google Drive."),
+    ),
+    fila(
+      t("Borrar mi actividad"),
+      boton(
+        t("Borrar"),
+        () =>
+          void confirmar(
+            t("¿Borrar toda tu actividad?"),
+            t("Se borra de esta PC y de las demás donde uses tu cuenta. No se puede deshacer."),
+            t("Borrar"),
+          ).then(async (aceptado) => {
+            if (!aceptado) return;
+            await borrarActividad().catch((error) => avisar(String(error)));
+            redibujar();
+          }),
+        "boton boton--peligro",
+      ),
+    ),
   ];
 }
 
@@ -491,17 +525,20 @@ export function abrirAjustes(inicial: SeccionAjustes, alCerrar: () => void): voi
   let actual = inicial;
 
   const dibujar = async () => {
+    const pedida = actual;
     navegacion.querySelectorAll("button").forEach((elemento) => {
       elemento.setAttribute("aria-current", String(elemento.dataset.seccion === actual));
     });
     const redibujar = () => void dibujar();
     const elementos =
       actual === "general" ? seccionGeneral()
+      : actual === "actividad" ? await seccionActividad(redibujar)
       : actual === "apariencia" ? seccionApariencia()
       : actual === "temas" ? seccionTemas(redibujar)
       : actual === "terminal" ? seccionTerminal()
       : actual === "atajos" ? seccionAtajos(redibujar)
       : await seccionSecretos(redibujar);
+    if (pedida !== actual) return;
     const titulo = document.createElement("h2");
     titulo.className = "ajustes__titulo";
     titulo.textContent = SECCIONES.find((seccion) => seccion.id === actual)?.titulo ?? "";
@@ -519,7 +556,11 @@ export function abrirAjustes(inicial: SeccionAjustes, alCerrar: () => void): voi
   navegacion.append(boton(t("Cerrar"), () => dialogo.close(), "ajustes__seccion ajustes__cerrar"));
 
   dialogo.append(navegacion, contenido);
+  const dejarCuenta = alCambiarCuenta(() => {
+    if (actual === "actividad") void dibujar();
+  });
   dialogo.addEventListener("close", () => {
+    dejarCuenta();
     dialogo.remove();
     alCerrar();
   });

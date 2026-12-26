@@ -14,7 +14,7 @@ export interface Registro {
   fragmento?: string;
 }
 
-function dia(momento: number): string {
+export function dia(momento: number): string {
   const fecha = new Date(momento);
   const dos = (numero: number) => String(numero).padStart(2, "0");
   return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;

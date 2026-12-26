@@ -78,6 +78,7 @@ Bloques de comandos, panel de agentes, copiloto propio y visor de archivos, todo
 - **Temas y atajos:** temas editables, atajos configurables y español o inglés.
 - **Secretos cifrados:** se guardan cifrados con tu usuario de Windows.
 - **Sincronización opcional:** si iniciás sesión con Google, los ajustes, temas, comandos guardados e historial se guardan en la carpeta privada de la app en tu Drive.
+- **Mapa de actividad:** con la cuenta de Google, Ajustes → Actividad muestra cuánto usaste MahzzTerm cada día, tu racha y tu hora pico.
 
 </details>
 
@@ -258,7 +259,7 @@ MahzzTerm no manda información a otros sistemas salvo en estos casos, y solo lo
 | Qué | Cuándo | Qué manda |
 |---|---|---|
 | **Actualizaciones** | Al abrirse y cada 6 horas | Solo consulta `latest.json` en los releases de GitHub. No manda datos tuyos. Se apaga en Ajustes → General → **Buscar actualizaciones sola**. |
-| **Sincronización con Google** | Solo si iniciás sesión | Tus ajustes, a la carpeta privada de la app en tu Drive. |
+| **Sincronización con Google** | Solo si iniciás sesión | Tus ajustes, temas, comandos guardados, historial y actividad (tiempo de uso y cantidad de comandos por día), a la carpeta privada de la app en tu Drive. |
 | **Mahzz-AI** | Cuando le preguntás algo | Con el modelo local habla con Ollama en `127.0.0.1`. Con una API key, tu pregunta va al servicio que elijas. |
 | **Control por IA (MCP)** | Si está prendido | Escucha solo en `127.0.0.1` y pide una clave local. |
 

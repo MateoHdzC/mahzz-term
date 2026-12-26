@@ -4,6 +4,9 @@ Todas las versiones de MahzzTerm. Las fechas usan el formato año-mes-día.
 
 ## [Sin publicar]
 
+### Agregado
+- **Mapa de actividad.** Ajustes → Actividad muestra un cuadradito por día, como el de GitHub: cuantas más horas usás MahzzTerm, más color toma. Al elegir un día se ven sus horas, sus comandos y los que fallaron, y arriba están el tiempo total, la racha, tu mejor día y tu hora pico. Necesita la cuenta de Google: junta lo de todas tus computadoras. Los días anteriores se calculan con el historial. Se puede apagar o borrar.
+
 ## [0.9.0] - 2026-12-09
 
 ### Agregado

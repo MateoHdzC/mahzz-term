@@ -2,6 +2,7 @@ import { t } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { abrirMenu, avisar, type OpcionMenu } from "./dialogos";
 import { abrirEnlace, decorarEnlaces } from "./enlaces";
+import { falloExplicable } from "./mahzz-pedidos";
 import { conPrincipal } from "./sistema";
 
 export interface DatosBloque {
@@ -181,6 +182,8 @@ export class ListaBloques {
       this.pintarSalida(bloque);
     }
 
+    if (falloExplicable(datos)) elemento.append(this.dibujarAyuda(datos));
+
     elemento.addEventListener("click", (evento) => {
       const enlace = (evento.target as HTMLElement).closest(".enlace");
       if (enlace && conPrincipal(evento)) {
@@ -199,6 +202,25 @@ export class ListaBloques {
       this.abrirAcciones(bloque, evento.clientX, evento.clientY);
     });
     return bloque;
+  }
+
+  private explicar(datos: DatosBloque): void {
+    window.dispatchEvent(new CustomEvent("mahzz:explicar", { detail: datos }));
+  }
+
+  private dibujarAyuda(datos: DatosBloque): HTMLElement {
+    const ayuda = document.createElement("button");
+    ayuda.type = "button";
+    ayuda.className = "bloque__explicar";
+    const orbe = document.createElement("span");
+    orbe.className = "copiloto__orbe copiloto__orbe--chico";
+    orbe.setAttribute("aria-hidden", "true");
+    ayuda.append(orbe, t("Explicar con Mahzz-AI"));
+    ayuda.addEventListener("click", (evento) => {
+      evento.stopPropagation();
+      this.explicar(datos);
+    });
+    return ayuda;
   }
 
   private dibujarEncabezado(bloque: BloqueVisible): HTMLElement {
@@ -327,6 +349,7 @@ export class ListaBloques {
         desactivada: sinSalida,
       },
       { texto: t("Volver a ejecutar"), accion: () => this.reejecutar(bloque) },
+      ...(falloExplicable(datos) ? [{ texto: t("Explicar con Mahzz-AI"), accion: () => this.explicar(datos) }] : []),
       {
         texto: t("Guardar comando"),
         accion: () => window.dispatchEvent(new CustomEvent("mahzz:guardar-comando", { detail: datos.comando })),

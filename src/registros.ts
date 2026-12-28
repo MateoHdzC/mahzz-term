@@ -31,19 +31,27 @@ const PATRONES_SECRETOS: RegExp[] = [
   /\bAIza[0-9A-Za-z_-]{35}\b/g,
   /\bGOCSPX-[A-Za-z0-9_-]{20,}\b/g,
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
-  /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{16,}/g,
 ];
 
-const ASIGNACION_SECRETA = /\b([A-Za-z0-9_.-]*(?:key|token|secret|password|passwd|pwd|credential)[A-Za-z0-9_.-]*["']?\s*[=:]\s*["']?)([^\s"',;]{6,})/gi;
+const SECRETOS_CON_CONTEXTO: [RegExp, string][] = [
+  [/\b([Bb]earer|BEARER|[Bb]asic|BASIC)\s+(?=[A-Za-z0-9._~+/-]*(?:[0-9=]|[a-z][A-Z]))[A-Za-z0-9._~+/=-]{16,}/g, "$1 [oculto]"],
+  [/\b(authorization["']?[ \t]*[:=][ \t]*["']?(?:bearer|basic|token)[ \t]+)[^\s"',;]+/gi, "$1[oculto]"],
+  [/\b([a-z][a-z0-9+.-]{0,20}:\/\/[^\s:@/]{0,200}:)(?!\d+[?#])[^\s/"'<>]+@/gi, "$1[oculto]@"],
+  [
+    /\b([A-Za-z0-9_.-]*(?:key|token|secret|password|passwd|pwd|credential)[A-Za-z0-9_.-]*["']?\s*[=:]\s*)(?:(")(?:""|\\.|[^"\\\n]){6,}"|(')(?:''|\\.|[^'\\\n]){6,}'|(["']?)[^\s"',;]{6,})/gi,
+    "$1$2$3$4[oculto]$2$3",
+  ],
+];
 
 export function ocultarSecretos(texto: string): string {
   let limpio = texto;
   for (const patron of PATRONES_SECRETOS) {
-    limpio = limpio.replace(patron, (_coincidencia, prefijo?: string) =>
-      prefijo && /^(Bearer|Basic)$/.test(prefijo) ? `${prefijo} [oculto]` : "[oculto]",
-    );
+    limpio = limpio.replace(patron, "[oculto]");
   }
-  return limpio.replace(ASIGNACION_SECRETA, (_, nombre: string) => `${nombre}[oculto]`);
+  for (const [patron, reemplazo] of SECRETOS_CON_CONTEXTO) {
+    limpio = limpio.replace(patron, reemplazo);
+  }
+  return limpio;
 }
 
 export function iniciarRegistro(): void {
@@ -52,6 +60,7 @@ export function iniciarRegistro(): void {
     if (!registro.comando.trim() || pareceSecreto(registro.comando)) return;
     const entrada: Registro = {
       ...registro,
+      comando: ocultarSecretos(registro.comando),
       texto: ocultarSecretos(registro.texto),
       fragmento: registro.fragmento === undefined ? undefined : ocultarSecretos(registro.fragmento),
     };

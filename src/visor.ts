@@ -580,6 +580,7 @@ export class PanelVisor {
     } else if (documento.tipo === "markdown" && documento.modo === "vista") {
       const [{ marked }] = await Promise.all([import("marked")]);
       const html = await limpiarHtml(await marked.parse(documento.vista.state.doc.toString()));
+      if (documento.modo !== "vista") return;
       const lectura = document.createElement("article");
       lectura.className = "visor__md";
       lectura.innerHTML = html;
@@ -605,6 +606,7 @@ export class PanelVisor {
       documento.contenido.replaceChildren(nota(t("No se pudo abrir: {0}", String(error))));
       return;
     }
+    if (documento.modo !== "vista") return;
     const actual = documento.contenido.querySelector<HTMLIFrameElement>("iframe.visor__web");
     if (actual?.dataset.direccion === direccion && actual.isConnected) return;
     const marco = document.createElement("iframe");

@@ -3,6 +3,7 @@ import "@fontsource/jetbrains-mono/700.css";
 import "@fontsource-variable/inter";
 import { invoke } from "@tauri-apps/api/core";
 import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
+import { iniciarActividad } from "./actividad";
 import { ajustes, alCambiarAjustes, cambiarAjustes, cargarAjustes } from "./ajustes";
 import { confirmar } from "./dialogos";
 import { cargarCuenta } from "./cuenta";
@@ -147,6 +148,7 @@ async function iniciar(): Promise<void> {
     sincronizarDesplegable();
     sincronizarIntegracion();
     await cargarCuenta();
+    iniciarActividad();
 
     await ventana.onCloseRequested(async (evento) => {
       evento.preventDefault();

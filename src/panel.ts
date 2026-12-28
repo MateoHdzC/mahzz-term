@@ -10,6 +10,7 @@ import { VerificadorComandos } from "./comandos";
 import { BarraContexto, type DatosGit, type DatosProyecto } from "./contexto";
 import { MotorAutocompletado } from "./autocompletado";
 import { EditorComandos } from "./editor";
+import { contarComando } from "./actividad";
 import { registrarEnHistorial } from "./historial";
 import { ajustes } from "./ajustes";
 import { confirmar } from "./dialogos";
@@ -530,6 +531,7 @@ export class Panel {
         }),
       );
     }
+    contarComando(codigo);
     registrarEnHistorial({
       comando: actual.comando,
       carpeta: actual.carpeta,

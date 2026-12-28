@@ -444,6 +444,26 @@
   }
 }
 
+@keyframes caracter-mapa {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+:root[data-estilo="caracter"] .actividad__cuerpo .mapa__dia {
+  animation: caracter-mapa 260ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+  animation-delay: calc(var(--columna, 0) * 9ms);
+}
+
+:root[data-estilo="caracter"] .mapa__dia[data-nivel="4"] {
+  box-shadow: 0 0 6px color-mix(in srgb, var(--acento) 60%, transparent);
+}
+
+:root[data-estilo="caracter"] .actividad__barra {
+  background: linear-gradient(180deg, var(--acento-claro), var(--acento));
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root[data-estilo="caracter"] *,
   :root[data-estilo="caracter"] *::before {

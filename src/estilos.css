@@ -4009,3 +4009,245 @@ textarea.dialogo__entrada {
 .tooltip--visible {
   opacity: 1;
 }
+
+.actividad__cabecera {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.actividad__cabecera .ajuste__ayuda {
+  margin: 0;
+}
+
+.actividad__cabecera .ajuste__control {
+  width: 160px;
+}
+
+.actividad__datos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 800px) {
+  .actividad__datos {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.actividad__dato {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--acento) 7%, transparent);
+  border: 1px solid var(--borde);
+  border-radius: 9px;
+}
+
+.actividad__nombre,
+.actividad__nota {
+  color: var(--texto-suave);
+  font-size: 11px;
+}
+
+.actividad__valor {
+  font-size: 17px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.actividad__marco {
+  padding: 2px 2px 6px;
+  overflow-x: auto;
+  scrollbar-color: color-mix(in srgb, var(--acento) 33%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+.mapa {
+  display: grid;
+  grid-template-rows: 16px;
+  grid-template-columns: 26px repeat(var(--columnas), minmax(0, 1fr));
+  gap: 2px;
+  min-width: 560px;
+}
+
+.mapa__mes,
+.mapa__semana {
+  color: var(--texto-suave);
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mapa__mes {
+  grid-row: 1;
+}
+
+.mapa__semana {
+  grid-column: 1;
+  align-self: center;
+}
+
+.mapa__dia {
+  --intensidad: 0%;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  background: color-mix(in srgb, var(--acento) var(--intensidad), color-mix(in srgb, var(--texto) 9%, var(--fondo-elevado)));
+  border: 0;
+  border-radius: 2.5px;
+}
+
+.mapa__dia[data-nivel="1"] {
+  --intensidad: 30%;
+}
+
+.mapa__dia[data-nivel="2"] {
+  --intensidad: 52%;
+}
+
+.mapa__dia[data-nivel="3"] {
+  --intensidad: 76%;
+}
+
+.mapa__dia[data-nivel="4"] {
+  --intensidad: 100%;
+}
+
+.mapa__dia:disabled {
+  opacity: 0.35;
+}
+
+.mapa button.mapa__dia:enabled {
+  cursor: pointer;
+}
+
+.mapa button.mapa__dia:enabled:hover {
+  outline: 1px solid var(--texto-suave);
+}
+
+.mapa .mapa__dia--hoy {
+  outline: 1px solid var(--acento-claro);
+}
+
+.mapa .mapa__dia[aria-current],
+.mapa .mapa__dia:focus-visible {
+  outline: 2px solid var(--texto);
+}
+
+.actividad__leyenda {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 4px;
+  color: var(--texto-suave);
+  font-size: 11px;
+}
+
+.actividad__leyenda .mapa__dia {
+  width: 10px;
+}
+
+.actividad__leyenda > :first-child {
+  margin-right: 4px;
+}
+
+.actividad__leyenda > :last-child {
+  margin-left: 4px;
+}
+
+.actividad__detalle {
+  min-height: 132px;
+  margin: 12px 0 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 9px;
+}
+
+.actividad__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.actividad__fecha::first-letter {
+  text-transform: uppercase;
+}
+
+.actividad__resumen {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.actividad__horas {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 3px;
+  height: 64px;
+  margin: 12px 0 18px;
+}
+
+.actividad__hora {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--borde);
+}
+
+.actividad__barra {
+  width: 100%;
+  background: var(--acento);
+  border-radius: 3px 3px 0 0;
+}
+
+.actividad__marca {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  color: var(--texto-suave);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.actividad__bloqueada {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 260px;
+}
+
+.actividad__muestra {
+  grid-area: 1 / 1;
+  width: 100%;
+  overflow: hidden;
+  filter: blur(3px);
+  opacity: 0.45;
+}
+
+.actividad__muestra .mapa__dia {
+  outline: none !important;
+}
+
+.actividad__invitacion {
+  z-index: 1;
+  grid-area: 1 / 1;
+  max-width: 360px;
+  padding: 20px 24px;
+  text-align: center;
+  background: var(--fondo-elevado);
+  border: 1px solid color-mix(in srgb, var(--acento) 40%, var(--borde));
+  border-radius: 12px;
+  box-shadow: 0 12px 36px #00000060;
+}
+
+.actividad__invitacion .ajuste__ayuda {
+  margin: 8px 0 16px;
+}

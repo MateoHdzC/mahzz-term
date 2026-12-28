@@ -34,10 +34,9 @@ const PATRONES_SECRETOS: RegExp[] = [
 ];
 
 const SECRETOS_CON_CONTEXTO: [RegExp, string][] = [
-  [/\b(bearer)\s+[A-Za-z0-9._~+/=-]{16,}/gi, "$1 [oculto]"],
-  [/\b(Basic)\s+[A-Za-z0-9._~+/=-]{16,}/g, "$1 [oculto]"],
+  [/\b([Bb]earer|BEARER|[Bb]asic|BASIC)\s+(?=[A-Za-z0-9._~+/-]*(?:[0-9=]|[a-z][A-Z]))[A-Za-z0-9._~+/=-]{16,}/g, "$1 [oculto]"],
   [/\b(authorization["']?[ \t]*[:=][ \t]*["']?(?:bearer|basic|token)[ \t]+)[^\s"',;]+/gi, "$1[oculto]"],
-  [/\b([a-z][a-z0-9+.-]{0,20}:\/\/[^\s:@/]{0,200}:)[^\s/]+@/gi, "$1[oculto]@"],
+  [/\b([a-z][a-z0-9+.-]{0,20}:\/\/[^\s:@/]{0,200}:)(?!\d+[?#])[^\s/"'<>]+@/gi, "$1[oculto]@"],
   [
     /\b([A-Za-z0-9_.-]*(?:key|token|secret|password|passwd|pwd|credential)[A-Za-z0-9_.-]*["']?\s*[=:]\s*)(?:(")(?:""|\\.|[^"\\\n]){6,}"|(')(?:''|\\.|[^'\\\n]){6,}'|(["']?)[^\s"',;]{6,})/gi,
     "$1$2$3$4[oculto]$2$3",

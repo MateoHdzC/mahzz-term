@@ -15,6 +15,7 @@ import { registrarEnHistorial } from "./historial";
 import { ajustes } from "./ajustes";
 import { confirmar } from "./dialogos";
 import { t } from "./i18n";
+import { fuenteTerminal, layoutConFondo, tamanoTerminal } from "./layouts";
 import { temaTerminal } from "./temas";
 import { conPrincipal, entreComillas, esMac } from "./sistema";
 
@@ -96,7 +97,7 @@ function decodificarBase64(valor: string): string {
 }
 
 function fuenteActual(): string {
-  return `"${ajustes().fuente}", "JetBrains Mono", Consolas, monospace`;
+  return fuenteTerminal();
 }
 
 function lineasHistorial(): number {
@@ -203,13 +204,14 @@ export class Panel {
 
     this.terminal = new Terminal({
       fontFamily: fuenteActual(),
-      fontSize: ajustes().tamanoFuente,
+      fontSize: tamanoTerminal(),
       lineHeight: 1.2,
       cursorStyle: ajustes().cursor,
       cursorInactiveStyle: "outline",
       cursorBlink: ajustes().parpadeo,
       scrollback: lineasHistorial(),
       allowProposedApi: true,
+      allowTransparency: layoutConFondo(),
       theme: temaTerminal(),
     });
     this.terminal.loadAddon(this.ajuste);
@@ -850,10 +852,11 @@ export class Panel {
   aplicarAjustes(): void {
     const opciones = this.terminal.options;
     opciones.fontFamily = fuenteActual();
-    opciones.fontSize = ajustes().tamanoFuente;
+    opciones.fontSize = tamanoTerminal();
     opciones.cursorStyle = ajustes().cursor;
     opciones.cursorBlink = ajustes().parpadeo;
     opciones.scrollback = lineasHistorial();
+    opciones.allowTransparency = layoutConFondo();
     opciones.theme = temaTerminal();
     this.ajustar();
     this.programarVivo();

@@ -42,6 +42,7 @@ const ACCIONES: { accion: Accion; titulo: string }[] = [
   { accion: "reanudarSesion", titulo: t("Reanudar una sesión anterior") },
   { accion: "buscarLogs", titulo: t("Buscar en todos los logs") },
   { accion: "nuevaTarea", titulo: t("Nueva tarea en paralelo para un agente") },
+  { accion: "siguienteLayout", titulo: t("Cambiar de layout") },
 ];
 
 const PARAMETRO = /\{\{\s*([\p{L}\p{N}_-]+)\s*\}\}/gu;

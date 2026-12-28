@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { ITheme } from "@xterm/xterm";
 import { ajustes, type Logo } from "./ajustes";
+import { conLayout, fuenteTerminal, layoutConFondo, tamanoTerminal } from "./layouts";
 
 const avisarCambio = () => window.dispatchEvent(new Event("mahzz:datos-cambiados"));
 
@@ -149,12 +150,12 @@ function conColoresDelLogo(tema: Tema): Tema {
 }
 
 export function aplicarTema(base: Tema = temaActual()): void {
-  const tema = conColoresDelLogo(base);
+  const tema = conLayout(conColoresDelLogo(base));
   const raiz = document.documentElement.style;
   for (const clave of CLAVES_COLOR) raiz.setProperty(VARIABLES[clave], tema.colores[clave]);
   tema.ansi.forEach((color, indice) => raiz.setProperty(`--ansi-${indice}`, color));
-  raiz.setProperty("--fuente-mono", `"${ajustes().fuente}", "JetBrains Mono", Consolas, monospace`);
-  raiz.setProperty("--tamano-mono", `${ajustes().tamanoFuente}px`);
+  raiz.setProperty("--fuente-mono", fuenteTerminal());
+  raiz.setProperty("--tamano-mono", `${tamanoTerminal()}px`);
   document.documentElement.dataset.estilo = ajustes().estilo;
   document.documentElement.dataset.modo = esClaro(tema.colores.fondo) ? "claro" : "oscuro";
 }
@@ -165,12 +166,12 @@ function esClaro(hex: string): boolean {
 }
 
 export function temaTerminal(base: Tema = temaActual()): ITheme {
-  const tema = conColoresDelLogo(base);
+  const tema = conLayout(conColoresDelLogo(base));
   const [black, red, green, yellow, blue, magenta, cyan, white] = tema.ansi;
   const [brightBlack, brightRed, brightGreen, brightYellow, brightBlue, brightMagenta, brightCyan, brightWhite] =
     tema.ansi.slice(8);
   return {
-    background: tema.colores.fondo,
+    background: layoutConFondo() ? "#00000000" : tema.colores.fondo,
     foreground: tema.colores.texto,
     cursor: tema.colores.acentoClaro,
     cursorAccent: tema.colores.fondo,

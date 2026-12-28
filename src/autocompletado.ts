@@ -69,6 +69,7 @@ export function analizarLinea(texto: string, posicion: number): LineaAnalizada {
       if (!actual) inicio = i;
       comilla = caracter;
     } else if (/[|;(){}\n]/.test(caracter) || (caracter === "&" && texto[i + 1] === "&")) {
+      if (caracter === "&") i++;
       argumentos = [];
       actual = "";
       inicio = i + 1;

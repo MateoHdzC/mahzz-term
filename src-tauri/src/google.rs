@@ -23,7 +23,7 @@ use crate::{
     sistema::cifrar,
 };
 
-const SERVIDOR: &str = "https://mahzzterm.xyz";
+const SERVIDOR: &str = "https://mahzzterm.dev";
 
 const REVOCAR: &str = "https://oauth2.googleapis.com/revoke";
 const PERFIL: &str = "https://openidconnect.googleapis.com/v1/userinfo";
@@ -66,6 +66,10 @@ fn leer_cuenta(app: &AppHandle) -> Option<Value> {
     serde_json::from_slice(&cifrar(&cifrado, false).ok()?).ok()
 }
 
+pub(crate) fn correo_cuenta(app: &AppHandle) -> Option<String> {
+    leer_cuenta(app)?["correo"].as_str().map(str::to_string)
+}
+
 fn perfil_publico(cuenta: &Value) -> Value {
     json!({ "nombre": cuenta["nombre"], "correo": cuenta["correo"], "foto": cuenta["foto"] })
 }
@@ -83,7 +87,7 @@ fn leer_json(
     serde_json::from_str(&texto).map_err(|error| error.to_string())
 }
 
-fn aleatorio() -> Result<String, String> {
+pub(crate) fn aleatorio() -> Result<String, String> {
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes).map_err(|error| error.to_string())?;
     Ok(URL_SAFE_NO_PAD.encode(bytes))

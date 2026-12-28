@@ -1,3 +1,4 @@
+mod actividad;
 mod ajustes;
 mod archivos;
 mod cambios;
@@ -66,6 +67,7 @@ pub fn iniciar() {
         .manage(Versiones::default())
         .manage(Historial::default())
         .manage(TokenGoogle::default())
+        .manage(actividad::Actividad::default())
         .manage(control::Control::default())
         .manage(registros::Registros::default())
         .manage(integracion::PedidoInicial(Mutex::new(pedido)))
@@ -81,14 +83,20 @@ pub fn iniciar() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            actividad::borrar_actividad,
+            actividad::fusionar_actividad,
+            actividad::leer_actividad,
+            actividad::sumar_actividad,
             ajustes::abrir_externo,
             mahzz::mahzz_borrar_key,
             mahzz::mahzz_chat,
             mahzz::mahzz_config,
             mahzz::mahzz_detener,
+            mahzz::mahzz_elegir_modelo,
             mahzz::mahzz_estado,
             mahzz::mahzz_guardar_config,
             mahzz::mahzz_instalar,
+            mahzz::mahzz_modelos,
             mahzz::mahzz_cancelar_instalacion,
             ajustes::avisar_comando,
             ajustes::borrar_secreto,

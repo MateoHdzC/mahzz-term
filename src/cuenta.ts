@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { ActividadGuardada } from "./actividad";
 import { ajustes, alCambiarAjustes, cambiarAjustes, type Ajustes } from "./ajustes";
 import { avisar } from "./dialogos";
 import { cargarHistorial, entradasHistorial, type EntradaHistorial } from "./historial";
@@ -24,6 +25,7 @@ interface Paquete {
   temas: Tema[];
   guardados: ComandoRemoto[];
   historial: EntradaHistorial[];
+  actividad?: ActividadGuardada | null;
 }
 
 const CLAVE_FECHA = "mazz-sync-fecha";
@@ -39,8 +41,9 @@ export function perfilActual(): Perfil | null {
   return perfil;
 }
 
-export function alCambiarCuenta(oyente: () => void): void {
+export function alCambiarCuenta(oyente: () => void): () => void {
   oyentes.add(oyente);
+  return () => void oyentes.delete(oyente);
 }
 
 function definirPerfil(nuevo: Perfil | null): void {
@@ -76,6 +79,7 @@ async function armarPaquete(fecha: number): Promise<Paquete> {
     temas: listaTemas().filter((tema) => !esTemaBase(tema.id)),
     guardados: await invoke<ComandoRemoto[]>("leer_guardados"),
     historial: [...entradasHistorial()],
+    actividad: await invoke<ActividadGuardada | null>("leer_actividad"),
   };
 }
 
@@ -92,6 +96,7 @@ async function fusionar(remoto: Paquete): Promise<void> {
       : remoto.guardados;
     await invoke("escribir_guardados", { lista: guardados });
   }
+  if (remoto.actividad) await invoke("fusionar_actividad", { remota: remoto.actividad });
   await invoke("fusionar_historial", { entradas: remoto.historial });
   await cargarHistorial();
 }

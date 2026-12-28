@@ -142,6 +142,7 @@ export class GestorPestanas {
     const opciones: OpcionMenu[] = perfil
       ? [
           { texto: perfil.correo ?? perfil.nombre ?? "Google", accion: () => undefined, desactivada: true },
+          { texto: t("Ver mi actividad"), accion: () => this.abrirPantallaAjustes("actividad") },
           { texto: t("Sincronizar ahora"), accion: () => void sincronizarAhora() },
           { texto: t("Cerrar sesión"), accion: () => void cerrarSesion(), peligro: true },
         ]

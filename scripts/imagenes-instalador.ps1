@@ -42,7 +42,7 @@ TextoCentrado $g "MahzzTerm" $titulo (New-Object Drawing.SolidBrush (Color "#fff
 TextoCentrado $g "La terminal para" $sub (New-Object Drawing.SolidBrush (Color "#c9a6ff")) 164 206
 TextoCentrado $g "tus agentes de IA" $sub (New-Object Drawing.SolidBrush (Color "#c9a6ff")) 164 222
 $g.FillRectangle((New-Object Drawing.SolidBrush (Color "#8b45ff")), 62, 252, 40, 2)
-TextoCentrado $g "mahzzterm.xyz" $chica (New-Object Drawing.SolidBrush (Color "#9a98a8")) 164 284
+TextoCentrado $g "mahzzterm.dev" $chica (New-Object Drawing.SolidBrush (Color "#9a98a8")) 164 284
 $imagen.Save((Join-Path $salida "lateral.bmp"), [Drawing.Imaging.ImageFormat]::Bmp)
 $imagen.Save((Join-Path $salida "lateral-vista.png"), [Drawing.Imaging.ImageFormat]::Png)
 $g.Dispose(); $imagen.Dispose()

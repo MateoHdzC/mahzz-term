@@ -4,6 +4,16 @@ Todas las versiones de MahzzTerm. Las fechas usan el formato año-mes-día.
 
 ## [Sin publicar]
 
+### Agregado
+- **Mapa de actividad.** Ajustes → Actividad muestra un cuadradito por día, como el de GitHub: cuantas más horas usás MahzzTerm, más color toma. Al elegir un día se ven sus horas, sus comandos y los que fallaron, y arriba están el tiempo total, la racha, tu mejor día y tu hora pico. Necesita la cuenta de Google: junta lo de todas tus computadoras. Los días anteriores se calculan con el historial. Se puede apagar o borrar.
+- **Explicar un error con Mahzz-AI.** Los comandos que fallan muestran un botón que abre el copiloto con el comando y su error. Al tocar el nombre del modelo se elige cuál responde, y si un comando sugerido puede borrar cosas o bajar la seguridad, avisa y pide confirmar.
+
+### Cambiado
+- **La web se muda a [mahzzterm.dev](https://mahzzterm.dev).** El login con Google ahora pasa por `mahzzterm.dev/api`. Las versiones anteriores siguen funcionando con `mahzzterm.xyz`, que redirige a la web nueva.
+
+### Corregido
+- El autocompletado vuelve a sugerir bien después de `&&`. Antes tomaba el segundo `&` como si fuera el comando.
+
 ## [0.9.0] - 2026-12-09
 
 ### Agregado

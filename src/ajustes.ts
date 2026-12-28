@@ -32,6 +32,7 @@ export interface Ajustes {
   integracionPreguntada: boolean;
   modeloPreguntado: boolean;
   buscarActualizaciones: boolean;
+  registrarActividad: boolean;
   atajos: Record<string, string>;
 }
 
@@ -60,6 +61,7 @@ const VALORES_INICIALES: Ajustes = {
   integracionPreguntada: false,
   modeloPreguntado: false,
   buscarActualizaciones: true,
+  registrarActividad: true,
   atajos: {},
 };
 

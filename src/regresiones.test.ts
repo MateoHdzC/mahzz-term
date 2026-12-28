@@ -7,15 +7,30 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 const { esRiesgoso } = await import("./mahzz-pedidos");
 const { iniciarRegistro, ocultarSecretos } = await import("./registros");
 const { PanelVisor } = await import("./visor");
+await Promise.all([import("marked"), import("dompurify")]);
+
+vi.setConfig({ testTimeout: 20_000 });
+
+function esperar<T>(condicion: () => T): Promise<T> {
+  return vi.waitFor(condicion, { timeout: 8000 });
+}
 
 describe("comandos que borran", () => {
   it.each([
     "rm -fr x",
     "rm -vfr x",
     "rm --recursive x",
+    "rm --force x",
+    "rm x -f",
+    "ls -Recurse | Remove-Item",
+    "ls *.log | ForEach-Object { Remove-Item $_ }",
+    "find . -name '*.log' | xargs -0 rm",
     "find . -name '*.log' -delete",
     "find . -exec rm {} +",
     "git push origin :rama",
+    "git push origin ':rama'",
+    "git -C otra push origin :rama",
+    "git push --mirror",
     "git push -d origin rama",
     "git push -uf origin main",
     "git branch --delete --force x",
@@ -31,6 +46,13 @@ describe("comandos que borran", () => {
   it.each([
     "rm nota.txt -Confirm",
     "rm nota.txt -Verbose",
+    "rm nota.txt",
+    "Remove-Item nota.txt -WhatIf",
+    "npm run rm-dist -- --force",
+    "docker build --rm -f Dockerfile .",
+    "test -f nota.txt || rm nota.txt",
+    "cat nota.txt | grep rm",
+    "find . -name x",
     "find . -name '*.ts'",
     "git push origin main:main",
     "git push && docker compose up -d",
@@ -54,6 +76,9 @@ describe("secretos en los logs", () => {
     ["redis://:cl@ve@host:6379", "redis://:[oculto]@host:6379"],
     ["authorization: bearer abcdefghijklmnopqrstuvwxyz", "authorization: bearer [oculto]"],
     ["Authorization: Basic dXNlcjpwYXNz", "Authorization: Basic [oculto]"],
+    ["basic dXNlcjpwYXNzd29yZDEyMw==", "basic [oculto]"],
+    ["BEARER aB3dE6gH9kaB3dE6gH9k", "BEARER [oculto]"],
+    ["https://u:c@host:8443/a?b=c#d", "https://u:[oculto]@host:8443/a?b=c#d"],
     ['"Authorization": "token abc123"', '"Authorization": "token [oculto]"'],
   ])("en %s oculta el valor completo", (texto, esperado) => {
     expect(ocultarSecretos(texto)).toBe(esperado);
@@ -65,9 +90,19 @@ describe("secretos en los logs", () => {
     "https://registry.npmjs.org/@tauri-apps/api",
     "git@github.com:MateoHdzC/mahzz-term.git",
     "basic internationalization",
+    "Bearer authentication-required",
+    "http://host:8080?correo=a@b.com",
+    '"http://host:1","a@b.com"',
     'password=""',
   ])("no toca %s", (texto) => {
     expect(ocultarSecretos(texto)).toBe(texto);
+  });
+
+  it("no se vuelve lento con una salida larga", () => {
+    const salidas = ["aB3dE6gH9k".repeat(20_000), "http://host:8080/a/b ".repeat(10_000), `token: "${"\\a".repeat(100_000)}`];
+    const inicio = performance.now();
+    for (const salida of salidas) ocultarSecretos(salida);
+    expect(performance.now() - inicio).toBeLessThan(2000);
   });
 
   it("también limpia el comando que se guarda", () => {
@@ -95,7 +130,7 @@ describe("escribir mientras el visor guarda", () => {
   }
 
   async function responder(selector: string): Promise<void> {
-    await vi.waitFor(() => expect(document.querySelector(`dialog ${selector}`)).not.toBeNull());
+    await esperar(() => expect(document.querySelector(`dialog ${selector}`)).not.toBeNull());
     document.querySelector<HTMLElement>(`dialog ${selector}`)!.click();
   }
 
@@ -137,13 +172,31 @@ describe("escribir mientras el visor guarda", () => {
     expect(visor.hayCambiosSinGuardar()).toBe(false);
   });
 
+  it("la vista no se dibuja encima del editor si pasás a editar mientras se arma", async () => {
+    invoke.mockImplementation(async (orden) => {
+      if (orden === "leer_texto") return { texto: "# Hola", fecha: 1, tamano: 6 };
+      return 1;
+    });
+    await visor.abrir("C:\\p\\leer.md");
+    const contenido = elemento.querySelector<HTMLElement>(".visor__contenido:not([hidden])")!;
+    const modo = elemento.querySelector<HTMLElement>(".visor__accion")!;
+    await esperar(() => expect(contenido.querySelector("article")).not.toBeNull());
+    modo.click();
+    await esperar(() => expect(contenido.querySelector(".cm-editor")).not.toBeNull());
+    modo.click();
+    modo.click();
+    await new Promise((resolver) => setTimeout(resolver, 50));
+    expect(contenido.querySelector("article")).toBeNull();
+    expect(contenido.querySelector(".cm-editor")).not.toBeNull();
+  });
+
   it.each([
     ["la pestaña del archivo", () => elemento.querySelector<HTMLElement>(".visor__pestana-cerrar")!.click()],
     ["la pestaña de la terminal", () => void visor.resolverSinGuardar(duenio)],
   ])("al cerrar %s vuelve a preguntar en vez de perder lo nuevo", async (_caso, cerrar) => {
     cerrar();
     await responder(".boton--principal");
-    await vi.waitFor(() => expect(terminar).toHaveLength(1));
+    await esperar(() => expect(terminar).toHaveLength(1));
     agregar(" tres");
     terminar[0](2);
     await responder(".boton:not(.boton--principal):not(.boton--peligro)");

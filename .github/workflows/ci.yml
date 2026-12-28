@@ -45,7 +45,7 @@ jobs:
         run: cargo test --locked
 
   frontend:
-    name: Frontend (tipos y build)
+    name: Frontend (tipos, pruebas y build)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -60,6 +60,8 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+
+      - run: pnpm test
 
       - run: pnpm build
 

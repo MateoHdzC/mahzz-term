@@ -44,7 +44,7 @@ class Config:
         entorno = os.environ if entorno is None else entorno
         self.cliente = entorno.get("GOOGLE_CLIENT_ID", "")
         self.secret = entorno.get("GOOGLE_CLIENT_SECRET", "")
-        self.base = entorno.get("BASE_URL", "https://mahzzterm.xyz").rstrip("/")
+        self.base = entorno.get("BASE_URL", "https://mahzzterm.dev").rstrip("/")
         self.puerto = int(entorno.get("PUERTO", "8080"))
         self.clave_interna = entorno.get("CLAVE_INTERNA", "")
         self.galeria = entorno.get("GALERIA_INTERNA", "http://mahzz-galeria:8081").rstrip("/")

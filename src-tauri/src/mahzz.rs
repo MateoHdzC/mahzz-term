@@ -38,6 +38,7 @@ struct Config {
     url: String,
     modelo: String,
     key: String,
+    modelo_local: String,
 }
 
 fn ruta_config(app: &AppHandle) -> Result<PathBuf, String> {
@@ -59,11 +60,12 @@ fn leer_config(app: &AppHandle) -> Config {
         url: texto("url"),
         modelo: texto("modelo"),
         key: texto("key"),
+        modelo_local: texto("modeloLocal"),
     }
 }
 
 fn escribir_config(app: &AppHandle, config: &Config) -> Result<(), String> {
-    let datos = json!({ "usarApi": config.usar_api, "url": config.url, "modelo": config.modelo, "key": config.key });
+    let datos = json!({ "usarApi": config.usar_api, "url": config.url, "modelo": config.modelo, "key": config.key, "modeloLocal": config.modelo_local });
     let texto = serde_json::to_vec(&datos).map_err(|error| error.to_string())?;
     escribir_bytes_seguro(&ruta_config(app)?, &cifrar(&texto, true)?)
 }
@@ -166,7 +168,13 @@ fn prender_ollama() -> bool {
     false
 }
 
-fn modelos_instalados() -> Vec<String> {
+#[derive(Clone)]
+struct Instalado {
+    nombre: String,
+    digest: String,
+}
+
+fn modelos_instalados() -> Vec<Instalado> {
     let Ok(mut respuesta) = ureq::get(&format!("{URL}/api/tags")).call() else {
         return Vec::new();
     };
@@ -181,7 +189,12 @@ fn modelos_instalados() -> Vec<String> {
         .map(|lista| {
             lista
                 .iter()
-                .filter_map(|m| m["name"].as_str().map(String::from))
+                .filter_map(|m| {
+                    Some(Instalado {
+                        nombre: m["name"].as_str()?.to_string(),
+                        digest: m["digest"].as_str().unwrap_or_default().to_string(),
+                    })
+                })
                 .collect()
         })
         .unwrap_or_default()
@@ -192,6 +205,93 @@ fn es_mahzz(nombre: &str) -> bool {
         .rsplit('/')
         .next()
         .is_some_and(|base| base == "mahzz" || base.starts_with("mahzz:"))
+}
+
+fn con_version(nombre: &str) -> bool {
+    nombre
+        .rsplit(':')
+        .next()
+        .and_then(|etiqueta| etiqueta.strip_prefix('v'))
+        .is_some_and(|numero| !numero.is_empty() && numero.chars().all(|c| c.is_ascii_digit()))
+}
+
+fn versiones_mahzz(instalados: &[Instalado]) -> Vec<Instalado> {
+    let mut candidatos: Vec<Instalado> = instalados
+        .iter()
+        .filter(|m| es_mahzz(&m.nombre))
+        .cloned()
+        .collect();
+    candidatos.sort_by_key(|m| (!con_version(&m.nombre), m.nombre.len()));
+    let mut unicos: Vec<Instalado> = Vec::new();
+    for modelo in candidatos {
+        if modelo.digest.is_empty() || !unicos.iter().any(|m| m.digest == modelo.digest) {
+            unicos.push(modelo);
+        }
+    }
+    unicos.sort_by(|a, b| a.nombre.cmp(&b.nombre));
+    unicos
+}
+
+fn elegir_local(instalados: &[Instalado], preferido: &str) -> Option<String> {
+    let elegido = instalados
+        .iter()
+        .find(|m| m.nombre == preferido && es_mahzz(&m.nombre))
+        .or_else(|| instalados.iter().find(|m| m.nombre == "mahzz:latest"))
+        .or_else(|| instalados.iter().find(|m| es_mahzz(&m.nombre)))?;
+    versiones_mahzz(instalados)
+        .into_iter()
+        .find(|m| !m.digest.is_empty() && m.digest == elegido.digest)
+        .map(|m| m.nombre)
+        .or_else(|| Some(elegido.nombre.clone()))
+}
+
+fn cargar_modelo(modelo: &str, minutos: u32) {
+    let cuerpo = json!({ "model": modelo, "keep_alive": format!("{minutos}m") });
+    let _ = ureq::post(&format!("{URL}/api/generate"))
+        .header("Content-Type", "application/json")
+        .send(cuerpo.to_string());
+}
+
+#[tauri::command]
+pub async fn mahzz_modelos(app: AppHandle) -> Result<Value, String> {
+    spawn_blocking(move || {
+        let instalados = modelos_instalados();
+        let nombres: Vec<String> = versiones_mahzz(&instalados)
+            .into_iter()
+            .map(|m| m.nombre)
+            .collect();
+        let elegido = elegir_local(&instalados, &leer_config(&app).modelo_local);
+        json!({ "modelos": nombres, "elegido": elegido })
+    })
+    .await
+    .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn mahzz_elegir_modelo(app: AppHandle, modelo: String) -> Result<(), String> {
+    spawn_blocking(move || {
+        let instalados = modelos_instalados();
+        if !versiones_mahzz(&instalados)
+            .iter()
+            .any(|m| m.nombre == modelo)
+        {
+            return Err("Ese modelo no está instalado en Ollama.".to_string());
+        }
+        let mut config = leer_config(&app);
+        let anterior = elegir_local(&instalados, &config.modelo_local);
+        config.modelo_local = modelo.clone();
+        config.usar_api = false;
+        escribir_config(&app, &config)?;
+        thread::spawn(move || {
+            if let Some(anterior) = anterior.filter(|a| *a != modelo) {
+                cargar_modelo(&anterior, 0);
+            }
+            cargar_modelo(&modelo, 5);
+        });
+        Ok(())
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 enum Motor {
@@ -207,13 +307,8 @@ fn elegir_motor(app: &AppHandle) -> Result<Motor, String> {
     if !prender_ollama() {
         return Err("sin_ollama|No encontré Ollama prendido en esta PC.".into());
     }
-    let instalados = modelos_instalados();
-    let elegido = instalados
-        .iter()
-        .find(|m| m.as_str() == "mahzz:latest")
-        .or_else(|| instalados.iter().find(|m| es_mahzz(m)));
-    match elegido {
-        Some(modelo) => Ok(Motor::Local(modelo.clone())),
+    match elegir_local(&modelos_instalados(), &config.modelo_local) {
+        Some(modelo) => Ok(Motor::Local(modelo)),
         None => Err(
             "sin_modelo|Ollama está prendido, pero el modelo de Mahzz-AI no está instalado.".into(),
         ),

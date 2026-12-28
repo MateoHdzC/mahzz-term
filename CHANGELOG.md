@@ -4,6 +4,12 @@ Todas las versiones de MahzzTerm. Las fechas usan el formato año-mes-día.
 
 ## [Sin publicar]
 
+### Cambiado
+- **La web se muda a [mahzzterm.dev](https://mahzzterm.dev).** El login con Google ahora pasa por `mahzzterm.dev/api`. Las versiones anteriores siguen funcionando con `mahzzterm.xyz`, que redirige a la web nueva.
+
+### Corregido
+- El autocompletado vuelve a sugerir bien después de `&&`. Antes tomaba el segundo `&` como si fuera el comando.
+
 ## [0.9.0] - 2026-12-09
 
 ### Agregado

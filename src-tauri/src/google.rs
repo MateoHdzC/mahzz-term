@@ -23,7 +23,7 @@ use crate::{
     sistema::cifrar,
 };
 
-const SERVIDOR: &str = "https://mahzzterm.xyz";
+const SERVIDOR: &str = "https://mahzzterm.dev";
 
 const REVOCAR: &str = "https://oauth2.googleapis.com/revoke";
 const PERFIL: &str = "https://openidconnect.googleapis.com/v1/userinfo";

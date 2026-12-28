@@ -17,7 +17,7 @@ Command blocks, an agents panel, its own copilot and a file viewer, all in one w
 <p align="center">
   <a href="https://github.com/MateoHdzC/mahzz-term/releases/latest/download/MahzzTerm-setup.exe"><b>⬇️ Download for Windows</b></a> ·
   <a href="https://github.com/MateoHdzC/mahzz-term/releases/latest/download/MahzzTerm.dmg"><b>🍎 Download for macOS (beta)</b></a> ·
-  <a href="https://mahzzterm.xyz">🌐 mahzzterm.xyz</a> ·
+  <a href="https://mahzzterm.dev">🌐 mahzzterm.dev</a> ·
   <a href="CHANGELOG.md">📝 Changelog</a> ·
   <a href="README.es.md">🗣️ Leer en español</a>
 </p>
@@ -221,7 +221,7 @@ MahzzTerm keeps settings, history, sessions and the account in `%LOCALAPPDATA%\c
 
 The app **ships no Google secret**. Sign-in goes through a small backend on the VPS ([`servidor/`](servidor/README.md)), the only place that knows the client secret:
 
-1. The app opens the browser at `mahzzterm.xyz/api/auth/google`.
+1. The app opens the browser at `mahzzterm.dev/api/auth/google`.
 2. The backend sends the user to Google and exchanges the code with the secret.
 3. The app receives a one-time code on `127.0.0.1` and trades it for the session (with PKCE).
 
@@ -240,7 +240,7 @@ To test against a local backend: `$env:MAHZZTERM_SERVIDOR = "http://127.0.0.1:80
 | 0.9 | Your way | ⏳ Next |
 | 1.0 | Ready for everyone | ⏳ Next |
 
-Full roadmap at [mahzzterm.xyz/en/roadmap](https://mahzzterm.xyz/en/roadmap/).
+Full roadmap at [mahzzterm.dev/en/roadmap](https://mahzzterm.dev/en/roadmap/).
 
 ## Code signing policy
 

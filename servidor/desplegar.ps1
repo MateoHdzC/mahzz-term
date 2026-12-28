@@ -10,4 +10,4 @@ sudo docker compose --project-directory $D -f $D/compose.yaml up -d --build
 sleep 3
 sudo docker exec mahzz-api python -c "import urllib.request; print(urllib.request.urlopen(\"http://127.0.0.1:8080/api/salud\").read().decode())"'
 if ($LASTEXITCODE -ne 0) { throw "No se pudo desplegar el backend" }
-Write-Host "Backend actualizado: https://mahzzterm.xyz/api/salud" -ForegroundColor Green
+Write-Host "Backend actualizado: https://mahzzterm.dev/api/salud" -ForegroundColor Green

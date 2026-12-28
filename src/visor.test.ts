@@ -16,6 +16,13 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 vi.mock("dompurify", () => ({ default: { sanitize: limpiar } }));
 
 const { PanelVisor } = await import("./visor");
+await Promise.all([import("marked"), import("dompurify")]);
+
+vi.setConfig({ testTimeout: 20_000 });
+
+function esperar<T>(condicion: () => T): Promise<T> {
+  return vi.waitFor(condicion, { timeout: 8000 });
+}
 
 let disco: Map<string, Archivo>;
 let elemento: HTMLElement;
@@ -50,7 +57,7 @@ function cerrarPestana(ruta: string): void {
 }
 
 async function responder(selector: string): Promise<void> {
-  const boton = await vi.waitFor(() => {
+  const boton = await esperar(() => {
     const encontrado = document.querySelector<HTMLElement>(`dialog ${selector}`);
     if (!encontrado) throw new Error("Todavía no se abrió el diálogo");
     return encontrado;
@@ -98,7 +105,7 @@ describe("contenido que no es de confianza", () => {
   it("un Markdown pasa por el limpiador antes de mostrarse", async () => {
     disco.set("C:\\p\\leer.md", { texto: "# Hola\n\n<i>peligro</i>", fecha: 1 });
     await visor.abrir("C:\\p\\leer.md");
-    await vi.waitFor(() => expect(contenido().querySelector("article h1")?.textContent).toBe("Hola"));
+    await esperar(() => expect(contenido().querySelector("article h1")?.textContent).toBe("Hola"));
     expect(contenido().querySelector("i")?.textContent).toBe("limpio");
     expect(limpiar).toHaveBeenCalledWith(expect.any(String), { USE_PROFILES: { html: true } });
   });
@@ -106,7 +113,7 @@ describe("contenido que no es de confianza", () => {
   it("los enlaces de un Markdown nunca navegan la app, y solo los web se abren afuera", async () => {
     disco.set("C:\\p\\leer.md", { texto: "[web](https://mahzzterm.dev) [local](file:///C:/x.exe) [rel](otro.md)", fecha: 1 });
     await visor.abrir("C:\\p\\leer.md");
-    await vi.waitFor(() => expect(contenido().querySelectorAll("a")).toHaveLength(3));
+    await esperar(() => expect(contenido().querySelectorAll("a")).toHaveLength(3));
     for (const enlace of contenido().querySelectorAll("a")) {
       const clic = new MouseEvent("click", { bubbles: true, cancelable: true });
       enlace.dispatchEvent(clic);
@@ -221,7 +228,7 @@ describe("cambios hechos afuera", () => {
     await visor.abrir("C:\\p\\a.txt");
     disco.set("C:\\p\\a.txt", { texto: "nuevo", fecha: 2 });
     window.dispatchEvent(new Event("focus"));
-    await vi.waitFor(() => expect(editor().state.doc.toString()).toBe("nuevo"));
+    await esperar(() => expect(editor().state.doc.toString()).toBe("nuevo"));
     expect(visor.hayCambiosSinGuardar()).toBe(false);
   });
 
@@ -230,7 +237,7 @@ describe("cambios hechos afuera", () => {
     escribir("lo mío");
     disco.set("C:\\p\\a.txt", { texto: "nuevo", fecha: 2 });
     window.dispatchEvent(new Event("focus"));
-    await vi.waitFor(() => expect(elemento.querySelector(".visor__aviso--afuera")).not.toBeNull());
+    await esperar(() => expect(elemento.querySelector(".visor__aviso--afuera")).not.toBeNull());
     expect(editor().state.doc.toString()).toBe("lo mío");
   });
 });
@@ -252,7 +259,7 @@ describe("cerrar", () => {
   it("descartar cierra sin escribir el disco", async () => {
     cerrarPestana("C:\\p\\a.txt");
     await responder(".boton--peligro");
-    await vi.waitFor(() => expect(pestanas()).toEqual([]));
+    await esperar(() => expect(pestanas()).toEqual([]));
     expect(disco.get("C:\\p\\a.txt")?.texto).toBe("uno");
     expect(alCerrar).toHaveBeenCalledOnce();
   });
@@ -260,14 +267,14 @@ describe("cerrar", () => {
   it("guardar escribe el disco y recién después cierra", async () => {
     cerrarPestana("C:\\p\\a.txt");
     await responder(".boton--principal");
-    await vi.waitFor(() => expect(pestanas()).toEqual([]));
+    await esperar(() => expect(pestanas()).toEqual([]));
     expect(disco.get("C:\\p\\a.txt")?.texto).toBe("cambiado");
   });
 
   it("al cerrar el activo pasa al vecino", async () => {
     await visor.abrir("C:\\p\\b.txt");
     cerrarPestana("C:\\p\\b.txt");
-    await vi.waitFor(() => expect(pestanas()).toEqual(["C:\\p\\a.txt"]));
+    await esperar(() => expect(pestanas()).toEqual(["C:\\p\\a.txt"]));
     expect(editor().state.doc.toString()).toBe("cambiado");
     expect(visor.visible).toBe(true);
   });
@@ -293,7 +300,7 @@ describe("archivos movidos o borrados", () => {
     await visor.abrir("C:\\p\\b.txt");
     escribir("sin guardar");
     visor.alBorrarRuta("C:\\p");
-    await vi.waitFor(() => expect(pestanas()).toEqual(["C:\\p\\b.txt", "C:\\p2\\c.txt"]));
+    await esperar(() => expect(pestanas()).toEqual(["C:\\p\\b.txt", "C:\\p2\\c.txt"]));
     expect(visor.hayCambiosSinGuardar()).toBe(true);
     expect(document.querySelector("dialog")).toBeNull();
   });

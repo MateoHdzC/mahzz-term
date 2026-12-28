@@ -450,7 +450,7 @@ const INGLES: Record<string, string> = {
   "Corre en tu PC. Puede equivocarse: revisá los comandos antes de ejecutarlos.": "Runs on your PC. It can make mistakes: check commands before running them.",
   "conectando…": "connecting…",
   "sin conexión": "offline",
-  "Ver más en mahzzterm.xyz": "Learn more at mahzzterm.xyz",
+  "Ver más en mahzzterm.dev": "Learn more at mahzzterm.dev",
   "Modelo y API key": "Model and API key",
   "API · {0}": "API · {0}",
   "Usa tu API key: lo que preguntás va a ese servicio. Revisá los comandos antes de ejecutarlos.": "Uses your API key: what you ask goes to that service. Check commands before running them.",

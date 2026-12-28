@@ -1,0 +1,75 @@
+version: 2
+
+multi-ecosystem-groups:
+  dependencias:
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: Dependencias
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    multi-ecosystem-group: dependencias
+    patterns:
+      - "*"
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: cargo
+    directory: /src-tauri
+    multi-ecosystem-group: dependencias
+    patterns:
+      - "*"
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: base64
+        update-types:
+          - version-update:semver-minor
+      - dependency-name: getrandom
+        update-types:
+          - version-update:semver-minor
+      - dependency-name: objc2-foundation
+        update-types:
+          - version-update:semver-minor
+      - dependency-name: portable-pty
+        update-types:
+          - version-update:semver-minor
+      - dependency-name: ring
+        update-types:
+          - version-update:semver-minor
+      - dependency-name: sha2
+        update-types:
+          - version-update:semver-minor
+      - dependency-name: toml
+        update-types:
+          - version-update:semver-minor
+      - dependency-name: webview2-com
+        update-types:
+          - version-update:semver-minor
+      - dependency-name: windows
+        update-types:
+          - version-update:semver-minor
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: Actions
+    groups:
+      actions:
+        patterns:
+          - "*"

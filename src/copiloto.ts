@@ -1,5 +1,8 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import type { DatosBloque } from "./bloques";
+import { abrirMenu, avisar } from "./dialogos";
 import { idiomaWeb, t } from "./i18n";
+import { esRiesgoso, pedidoDeError, salidaRecortada } from "./mahzz-pedidos";
 import type { Panel } from "./panel";
 import { NOMBRE_SHELL } from "./sistema";
 
@@ -16,6 +19,11 @@ interface Trozo {
 interface Estado {
   proveedor: "local" | "api";
   modelo: string;
+}
+
+interface ModelosLocales {
+  modelos: string[];
+  elegido: string | null;
 }
 
 interface ProgresoDescarga {
@@ -39,7 +47,6 @@ const CLAVE_VISIBLE = "mahzz-copiloto-visible";
 const CLAVE_ANCHO = "mahzz-copiloto-ancho";
 const ANCHO_MINIMO = 300;
 const ANCHO_MAXIMO = 900;
-const LIMITE_SALIDA = 4000;
 const CLAVE_MODO = "mahzz-copiloto-modo";
 const CLAVE_CAJA = "mahzz-copiloto-caja";
 const FLOTANTE_ANCHO = 360;
@@ -79,6 +86,11 @@ const SUGERENCIAS = [
   t("Dame un comando para ver qué ocupa espacio en esta carpeta"),
 ];
 
+function nombreModelo(modelo: string): string {
+  const [base, etiqueta = ""] = modelo.replace(/^.*\//, "").split(":", 2);
+  return !etiqueta || etiqueta === "latest" ? base : `${base} ${etiqueta}`;
+}
+
 function leerPreferencia(clave: string): string | null {
   try {
     return localStorage.getItem(clave);
@@ -114,7 +126,8 @@ export class PanelCopiloto {
   private readonly entrada = document.createElement("textarea");
   private readonly enviar = boton("copiloto__enviar", ICONO_ENVIAR, t("Enviar (Enter)"));
   private readonly contexto = document.createElement("button");
-  private readonly modelo = document.createElement("span");
+  private readonly modelo = document.createElement("button");
+  private nombreActual = "";
   private readonly aviso = document.createElement("div");
   private readonly historial: Mensaje[] = [];
   private respondiendo = false;
@@ -144,7 +157,10 @@ export class PanelCopiloto {
     const nombre = document.createElement("span");
     nombre.className = "copiloto__nombre";
     nombre.textContent = "Mahzz-AI";
+    this.modelo.type = "button";
     this.modelo.className = "copiloto__modelo";
+    this.modelo.setAttribute("aria-haspopup", "menu");
+    this.modelo.addEventListener("click", () => void this.elegirModelo());
     const textos = document.createElement("div");
     textos.className = "copiloto__textos";
     textos.append(nombre, this.modelo);
@@ -225,9 +241,51 @@ export class PanelCopiloto {
     window.addEventListener("resize", () => {
       if (this.modo === "flotante" && this.caja) this.pintarCaja(this.acomodar(this.caja));
     });
+    window.addEventListener("mahzz:explicar", (evento) => void this.explicar((evento as CustomEvent<DatosBloque>).detail));
     this.pintarContexto();
     this.mostrarBienvenida();
     this.definirVisible(leerPreferencia(CLAVE_VISIBLE) === "si");
+  }
+
+  private async elegirModelo(): Promise<void> {
+    if (this.instalando) return;
+    if (this.respondiendo) {
+      avisar(t("Esperá a que Mahzz-AI termine de responder"));
+      return;
+    }
+    if (!this.disponible) {
+      await this.revisarModelo();
+      return;
+    }
+    const estado = await invoke<Estado>("mahzz_estado").catch(() => null);
+    const { modelos, elegido } = await invoke<ModelosLocales>("mahzz_modelos");
+    const activo = estado?.proveedor === "api" ? null : elegido;
+    const zona = this.modelo.getBoundingClientRect();
+    abrirMenu(
+      zona.left,
+      zona.bottom + 4,
+      {
+        opciones: [
+          ...modelos.map((modelo) => ({
+            texto: `${modelo === activo ? "✓ " : "    "}${nombreModelo(modelo)}`,
+            accion: () => void this.activarModelo(modelo, activo),
+          })),
+          { texto: `    ${t("Modelo y API key")}…`, accion: () => void this.mostrarAjustes() },
+        ],
+      },
+      () => this.entrada.focus(),
+    );
+  }
+
+  private async activarModelo(modelo: string, activo: string | null): Promise<void> {
+    if (modelo === activo) return;
+    try {
+      await invoke("mahzz_elegir_modelo", { modelo });
+      avisar(t("Ahora responde {0}. La primera respuesta tarda un poco más.", nombreModelo(modelo)));
+    } catch (error) {
+      avisar(String(error));
+    }
+    await this.revisarModelo();
   }
 
   private get visible(): boolean {
@@ -262,7 +320,9 @@ export class PanelCopiloto {
     this.modelo.title = "";
     try {
       const estado = await invoke<Estado>("mahzz_estado");
-      const nombre = estado.modelo.replace(/:latest$/, "").replace(/^.*\//, "");
+      const nombre = estado.proveedor === "api" ? estado.modelo.replace(/^.*\//, "") : nombreModelo(estado.modelo);
+      this.nombreActual = nombre;
+      this.modelo.title = t("Elegir el modelo");
       if (estado.proveedor === "api") {
         this.modelo.textContent = t("API · {0}", nombre);
         this.aviso.textContent = t("Usa tu API key: lo que preguntás va a ese servicio. Revisá los comandos antes de ejecutarlos.");
@@ -580,7 +640,20 @@ export class PanelCopiloto {
     this.entrada.focus();
   }
 
-  private ultimoComando(): string | null {
+  private async explicar(datos: DatosBloque): Promise<void> {
+    if (this.respondiendo) {
+      avisar(t("Esperá a que Mahzz-AI termine de responder"));
+      return;
+    }
+    if (!this.visible) this.definirVisible(true);
+    await this.revisarModelo();
+    if (!this.disponible || this.respondiendo) return;
+    const idioma = idiomaWeb() === "en" ? "Answer in English." : "";
+    const comando = datos.comando.length > 80 ? `${datos.comando.slice(0, 80)}…` : datos.comando;
+    await this.responder(t("¿Por qué falló {0}?", comando), pedidoDeError(datos, idioma), false, true);
+  }
+
+  private preguntaConContexto(pregunta: string): string | null {
     const panel = this.obtenerPanel();
     if (!panel) return null;
     const bloque = panel.lista
@@ -588,16 +661,18 @@ export class PanelCopiloto {
       .filter((datos) => datos.tipo === "comando")
       .at(-1);
     if (!bloque) return null;
-    const salida =
-      bloque.texto.length > LIMITE_SALIDA ? `…${bloque.texto.slice(-LIMITE_SALIDA)}` : bloque.texto;
+    if (bloque.codigo !== 0) return pedidoDeError(bloque, pregunta);
     return [
+      "Contexto de la terminal MahzzTerm:",
       `Carpeta: ${bloque.carpeta ?? panel.carpeta ?? "desconocida"}`,
       `Comando: ${bloque.comando}`,
       `Código de salida: ${bloque.codigo}`,
       "Salida:",
       "```",
-      salida.trimEnd(),
+      salidaRecortada(bloque.texto),
       "```",
+      "",
+      `Pregunta: ${pregunta}`,
     ].join("\n");
   }
 
@@ -608,16 +683,16 @@ export class PanelCopiloto {
       await this.revisarModelo();
       if (!this.disponible) return;
     }
-    if (this.historial.length === 0) this.lista.replaceChildren();
-
-    const contexto = this.conContexto ? this.ultimoComando() : null;
-    this.agregarBurbujaUsuario(pregunta, contexto !== null);
-    this.historial.push({
-      role: "user",
-      content: contexto ? `Contexto de la terminal MahzzTerm:\n${contexto}\n\nPregunta: ${pregunta}` : pregunta,
-    });
+    const conContexto = this.conContexto ? this.preguntaConContexto(pregunta) : null;
     this.entrada.value = "";
     this.ajustarAlto();
+    await this.responder(pregunta, conContexto ?? pregunta, conContexto !== null, false);
+  }
+
+  private async responder(visible: string, contenido: string, conContexto: boolean, aparte: boolean): Promise<void> {
+    if (this.historial.length === 0) this.lista.replaceChildren();
+    this.agregarBurbujaUsuario(visible, conContexto);
+    this.historial.push({ role: "user", content: contenido });
 
     const { elemento, pensando, cuerpo } = this.agregarBurbujaMahzz();
     this.definirRespondiendo(true);
@@ -655,7 +730,7 @@ export class PanelCopiloto {
     };
 
     try {
-      await invoke("mahzz_chat", { mensajes: this.historial, canal });
+      await invoke("mahzz_chat", { mensajes: aparte ? this.historial.slice(-1) : this.historial, canal });
       if (!texto) texto = razonamiento ? t("_(Solo pensó, sin respuesta.)_") : t("_(Sin respuesta.)_");
       this.historial.push({ role: "assistant", content: texto });
     } catch (error) {
@@ -708,7 +783,10 @@ export class PanelCopiloto {
     autor.className = "copiloto__autor";
     const orbe = document.createElement("span");
     orbe.className = "copiloto__orbe copiloto__orbe--chico";
-    autor.append(orbe, "Mahzz-AI");
+    const version = document.createElement("span");
+    version.className = "copiloto__version";
+    version.textContent = this.nombreActual;
+    autor.append(orbe, "Mahzz-AI", version);
 
     const pensando = document.createElement("details");
     pensando.className = "copiloto__pensando";
@@ -740,6 +818,12 @@ export class PanelCopiloto {
       envoltura.className = "copiloto__codigo";
       pre.replaceWith(envoltura);
       envoltura.append(barra, pre);
+      if (esRiesgoso(codigo)) {
+        const riesgo = document.createElement("div");
+        riesgo.className = "copiloto__riesgo";
+        riesgo.textContent = t("Ojo: este comando puede borrar cosas o bajar la seguridad. Revisalo antes de ejecutarlo.");
+        envoltura.append(riesgo);
+      }
     }
   }
 
@@ -760,9 +844,16 @@ export class PanelCopiloto {
     terminal.type = "button";
     terminal.textContent = t("A la terminal");
     terminal.title = t("Lo escribe en la terminal activa sin ejecutarlo");
+    let confirmado = !esRiesgoso(codigo);
     terminal.addEventListener("click", () => {
       const panel = this.obtenerPanel();
       if (!panel) return;
+      if (!confirmado) {
+        confirmado = true;
+        terminal.textContent = t("¿Seguro? Tocá de nuevo");
+        terminal.classList.add("copiloto__confirmar");
+        return;
+      }
       panel.ponerEnEditor(codigo.trim());
       panel.enfocar();
     });

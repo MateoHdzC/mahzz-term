@@ -260,7 +260,7 @@ class PruebasLoginWeb(unittest.TestCase):
         self.assertEqual(self.error_de(*self.volver(a_google["state"], cookie)), "cuenta_borrada")
 
     def test_volver_a_otro_sitio_se_descarta(self):
-        for volver in ("//malo.com", "https://malo.com", "/\malo.com"):
+        for volver in ("//malo.com", "https://malo.com", "/\\malo.com"):
             a_google, cookie, _ = self.empezar(volver)
             _, consulta = self.volver(a_google["state"], cookie)
             self.assertNotIn("volver", consulta, volver)

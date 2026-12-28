@@ -360,10 +360,12 @@ export class PanelVisor {
 
   async resolverSinGuardar(duenio: object): Promise<boolean> {
     for (const documento of [...(this.grupos.get(duenio)?.documentos ?? [])]) {
-      if (!documento.sucio) continue;
-      const respuesta = await preguntarGuardar(nombreDe(documento.ruta));
-      if (respuesta === "cancelar") return false;
-      if (respuesta === "guardar" && !(await this.guardarDocumento(documento))) return false;
+      while (documento.sucio) {
+        const respuesta = await preguntarGuardar(nombreDe(documento.ruta));
+        if (respuesta === "cancelar") return false;
+        if (respuesta === "descartar") break;
+        if (!(await this.guardarDocumento(documento))) return false;
+      }
     }
     return true;
   }
@@ -787,21 +789,22 @@ export class PanelVisor {
       return false;
     }
     documento.guardado = texto;
-    documento.sucio = false;
+    documento.sucio = !documento.vista.state.doc.eq(texto);
     documento.cambioAfuera = false;
     if (documento.modo === "vista") await this.mostrarTexto(documento);
     if (documento === this.activo) this.pintarBarra();
-    else documento.pestana.classList.remove("visor__pestana--sucia");
+    else documento.pestana.classList.toggle("visor__pestana--sucia", documento.sucio);
     avisar(t("Guardado: {0}", nombreDe(documento.ruta)));
     return true;
   }
 
   private async cerrar(documento: Documento): Promise<void> {
-    if (documento.sucio) {
+    while (documento.sucio) {
       this.activar(documento);
       const respuesta = await preguntarGuardar(nombreDe(documento.ruta));
       if (respuesta === "cancelar") return;
-      if (respuesta === "guardar" && !(await this.guardarDocumento(documento))) return;
+      if (respuesta === "descartar") break;
+      if (!(await this.guardarDocumento(documento))) return;
     }
     const grupo = [...this.grupos.values()].find((actual) => actual.documentos.includes(documento));
     if (!grupo) return;
